@@ -1,0 +1,2092 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZAAIN247 — Event management, beautifully done</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#221838">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F5F1E9;            /* champagne canvas */
+  --surface:#FFFFFF;
+  --ink:#221C2E;           /* plum-black */
+  --muted:#6E6678;
+  --faint:#9A92A6;
+  --line:#E6DFD2;          /* warm hairline */
+  --accent:#4F33A8;        /* violet — primary CTAs + brand only */
+  --accent-soft:#EFEAF9;
+  --gold:#A8842C;          /* antique gold — decorative voice only */
+  --gold-bright:#C9A24B;
+  --gold-soft:#F6EFDD;
+  --teal:#0E7568;
+  --teal-soft:#E4F2EF;
+  --amber:#B45309;
+  --amber-soft:#FBF0E2;
+  --red:#B03226;
+  --red-soft:#FAEAE7;
+  --night:#221838;         /* aubergine sidebar */
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sans:'Jost',system-ui,sans-serif;
+  --r:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{font-size:15px}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:400;-webkit-font-smoothing:antialiased}
+button{font-family:var(--sans);cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:var(--sans);font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+::placeholder{color:var(--faint)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- shell ---------- */
+.app{display:flex;min-height:100vh}
+.side{width:228px;flex-shrink:0;background:var(--night);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{padding:28px 22px 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+.brand-mark{font-family:var(--serif);font-style:italic;font-weight:600;font-size:23px;letter-spacing:.02em;color:var(--gold-bright)}
+.brand-sub{font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;color:#8D82AC;margin-top:4px}
+.nav{padding:14px 12px;flex:1}
+.nav-label{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:#7A6F99;padding:15px 10px 7px}
+.ni{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 11px;border-radius:8px;font-size:13px;color:#A99FC4;transition:background .12s,color .12s;position:relative}
+.ni:hover{background:rgba(255,255,255,.06);color:#fff}
+.ni.on{background:rgba(255,255,255,.07);color:#fff;font-weight:500}
+.ni.on::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:2px;background:var(--gold-bright);border-radius:2px}
+.ni .dot{margin-left:auto;font-size:10px;color:var(--gold-bright)}
+.side-foot{padding:16px 22px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#8D82AC;font-family:var(--serif);font-style:italic;font-size:13px}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:14px;padding:18px 34px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.75);backdrop-filter:blur(8px);position:sticky;top:0;z-index:20}
+.tb-title{font-size:15px;font-weight:500}
+.tb-status{font-size:11px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);background:var(--surface)}
+.tb-spacer{flex:1}
+.view{padding:34px;max-width:1180px;width:100%;margin:0 auto}
+
+/* ---------- primitives ---------- */
+.btn{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;padding:9px 16px;border-radius:8px;transition:opacity .12s,background .12s,border-color .12s}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(34,24,56,.18)}
+.btn-primary:hover{opacity:.9}
+.btn-ghost{border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.btn-ghost:hover{border-color:var(--muted)}
+.btn-teal{background:var(--teal);color:#fff}
+.btn-sm{padding:5px 11px;font-size:12px}
+.tag{display:inline-flex;align-items:center;font-size:10.5px;font-weight:500;letter-spacing:.04em;padding:3px 9px;border-radius:99px}
+.tag-teal{background:var(--teal-soft);color:var(--teal)}
+.tag-amber{background:var(--amber-soft);color:var(--amber)}
+.tag-red{background:var(--red-soft);color:var(--red)}
+.tag-grey{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.tag-accent{background:var(--accent-soft);color:var(--accent)}
+.tag-gold{background:var(--gold-soft);color:var(--gold)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:0 1px 3px rgba(34,24,56,.04)}
+.panel-head{display:flex;align-items:center;gap:10px;padding:15px 20px;border-bottom:1px solid var(--line)}
+.panel-title{font-size:13px;font-weight:500}
+.panel-body{padding:20px}
+.panel-head .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+
+.grid{display:grid;gap:22px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.mt{margin-top:22px}
+.serif{font-family:var(--serif)}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.eyebrow{font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--gold)}
+
+/* ---------- hero ---------- */
+.hero{padding:58px 20px 50px;text-align:center;position:relative;overflow:hidden;margin-bottom:34px;
+  background:linear-gradient(175deg,#FBF8F1 20%,#F1EAF4 100%);border:1px solid var(--line);border-radius:16px}
+.hero::before{content:'&';position:absolute;font-family:var(--serif);font-style:italic;font-size:380px;line-height:1;
+  color:var(--accent);opacity:.05;right:-30px;top:-70px;pointer-events:none}
+.hero>*{position:relative}
+.hero-names{font-family:var(--serif);font-style:italic;font-weight:500;font-size:52px;line-height:1.1;margin:14px 0 6px}
+.hero-amp{color:var(--gold)}
+.hero-venue{font-size:13px;color:var(--muted);margin-bottom:8px}
+.hero-rule{width:44px;border-top:1px solid var(--gold);margin:0 auto 28px}
+.count{display:flex;justify-content:center;gap:48px}
+.count .n{font-family:var(--serif);font-size:42px;font-weight:500;line-height:1}
+.count .l{font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin-top:7px}
+.hero-edit{position:absolute;top:14px;right:16px}
+
+.metric{padding:18px 20px;border-top:2px solid var(--gold-soft)}
+.metric .v{font-family:var(--serif);font-size:30px;font-weight:500;line-height:1.05}
+.metric .k{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-top:6px}
+.metric .d{font-size:11.5px;margin-top:6px}
+
+/* ---------- rows ---------- */
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}
+.row:last-child{border-bottom:none}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--gold-soft);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:13px;font-weight:600;color:var(--gold);flex-shrink:0}
+.bar{height:6px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px}
+
+/* ---------- seating ---------- */
+.stable{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:16px;cursor:pointer;transition:border-color .12s}
+.stable:hover{border-color:var(--muted)}
+.stable.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.seat-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:3px 9px;margin:2px}
+.seat-chip button{color:var(--faint);font-size:12px;line-height:1}
+.seat-chip button:hover{color:var(--red)}
+
+/* ---------- invitations ---------- */
+.inv-card{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);cursor:pointer;transition:border-color .12s}
+.inv-card:hover{border-color:var(--muted)}
+.inv-card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.inv-preview{aspect-ratio:3.4/4.4;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px}
+.inv-meta{padding:12px 16px;border-top:1px solid var(--line);display:flex;align-items:center;font-size:12.5px;font-weight:500}
+
+/* ---------- checkin ---------- */
+.ck{display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;transition:all .12s;font-size:13px}
+.ck:hover{border-color:var(--muted)}
+.ck.in{background:var(--teal-soft);border-color:var(--teal)}
+
+/* ---------- chat ---------- */
+.chat{display:flex;flex-direction:column;height:520px}
+.chat-log{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:78%;padding:11px 15px;border-radius:12px;font-size:13px;line-height:1.55;white-space:pre-wrap}
+.msg.me{align-self:flex-end;background:var(--night);color:#fff;border-bottom-right-radius:4px}
+.msg.ai{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px}
+.chat-in{display:flex;gap:10px;padding:14px 16px;border-top:1px solid var(--line)}
+.chat-in input{flex:1}
+
+/* ---------- modal ---------- */
+.overlay{position:fixed;inset:0;background:rgba(24,18,40,.5);display:flex;align-items:center;justify-content:center;z-index:90;padding:20px}
+.modal{background:var(--surface);border-radius:16px;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:28px;position:relative}
+.modal-x{position:absolute;top:14px;right:16px;font-size:20px;color:var(--faint)}
+.modal-x:hover{color:var(--ink)}
+
+.empty{padding:36px 20px;text-align:center;color:var(--faint);font-size:13px}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--night);color:#fff;font-size:13px;padding:11px 20px;border-radius:99px;transition:transform .25s;z-index:99;box-shadow:0 6px 20px rgba(34,24,56,.3)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (max-width:960px){
+  .side{display:none}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .view{padding:20px}
+  .hero-names{font-size:36px}
+  .count{gap:26px}
+  .mobile-nav{display:flex!important}
+}
+.mobile-nav{display:none;gap:6px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--night)}
+.mobile-nav .ni{white-space:nowrap;width:auto}
+
+/* ---------- homepage ---------- */
+.landing{min-height:100vh;background:var(--bg);display:flex;flex-direction:column}
+.l-nav{display:flex;align-items:center;gap:22px;padding:20px 46px;background:var(--night)}
+.l-nav .brand-mark{font-size:21px}
+.l-links{margin-left:auto;display:flex;gap:26px;align-items:center}
+.l-links a{font-size:13px;color:#A99FC4;text-decoration:none;cursor:pointer}
+.l-links a:hover{color:#fff}
+.l-hero{text-align:center;padding:96px 24px 72px;position:relative;overflow:hidden;
+  background:linear-gradient(175deg,#FBF8F1 30%,#F1EAF4 100%);border-bottom:1px solid var(--line)}
+.l-hero::before{content:'&';position:absolute;font-family:var(--serif);font-style:italic;font-size:560px;line-height:1;
+  color:var(--accent);opacity:.045;left:50%;transform:translateX(-50%);top:-120px;pointer-events:none}
+.l-hero>*{position:relative}
+.l-h1{font-family:var(--serif);font-weight:500;font-size:56px;line-height:1.12;max-width:720px;margin:18px auto 0}
+.l-h1 em{font-style:italic;color:var(--accent)}
+.l-sub{font-size:15px;color:var(--muted);max-width:520px;margin:20px auto 34px;line-height:1.65}
+.l-ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.l-section{max-width:1080px;margin:0 auto;padding:72px 24px;width:100%}
+.l-feature{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:26px;border-top:2px solid var(--gold-soft)}
+.l-feature h3{font-family:var(--serif);font-weight:600;font-size:20px;margin:10px 0 8px}
+.l-feature p{font-size:13px;color:var(--muted);line-height:1.6}
+.l-strip{background:var(--night);color:#fff;text-align:center;padding:58px 24px}
+.l-strip .serif{font-style:italic}
+.l-foot{padding:26px 46px;border-top:1px solid var(--line);display:flex;gap:16px;align-items:center;font-size:12px;color:var(--faint)}
+@media (max-width:760px){.l-h1{font-size:36px}.l-nav{padding:16px 20px}.l-hero{padding:64px 20px 52px}}
+</style>
+</head>
+<body>
+<div class="landing" id="landing">
+  <nav class="l-nav">
+    <span class="brand-mark">Zaain247</span>
+    <div class="l-links">
+      <a onclick="document.getElementById('l-features').scrollIntoView({behavior:'smooth'})">Features</a>
+      <a onclick="enterApp('vendors')">Vendors</a>
+      <a onclick="enterApp('dash')">Sign in</a>
+      <button class="btn btn-primary btn-sm" onclick="enterApp('settings')">Start picturing it</button>
+    </div>
+  </nav>
+
+  <header class="l-hero">
+    <div class="eyebrow">The day you've been imagining</div>
+    <h1 class="l-h1">Close your eyes.<br>Now build <em>exactly</em> that.</h1>
+    <p class="l-sub">From the first RSVP to the last dance, every detail lives in one place —
+      beautifully, quietly, completely.</p>
+    <div class="l-ctas">
+      <button class="btn btn-primary" onclick="enterApp('settings')">Start picturing it</button>
+      <button class="btn btn-ghost" onclick="enterApp('dash')">See a live demo</button>
+    </div>
+  </header>
+
+  <section class="l-section" id="l-features">
+    <div style="text-align:center;margin-bottom:34px">
+      <div class="eyebrow">Everything, connected</div>
+      <div class="serif" style="font-size:30px;font-weight:500;margin-top:10px">One change, everywhere at once</div>
+    </div>
+    <div class="grid g3">
+      <div class="l-feature"><div class="eyebrow">Guests</div><h3>RSVPs that run themselves</h3>
+        <p>Each guest gets a personal link — attendance, meals and song requests write straight into your list. Import your spreadsheet in one paste, export it any time.</p></div>
+      <div class="l-feature"><div class="eyebrow">Money</div><h3>A budget that tells the truth</h3>
+        <p>Paid versus committed versus unallocated, payments coming up with due dates, and your split measured against typical UK weddings.</p></div>
+      <div class="l-feature"><div class="eyebrow">Website</div><h3>A home for your guests</h3>
+        <p>Your story, the day's schedule, travel notes, zero-fee cash funds and gifts — everything guests do on it lands back in your planning screens.</p></div>
+      <div class="l-feature"><div class="eyebrow">Vendors</div><h3>Booked means budgeted</h3>
+        <p>Book a photographer and the deposit appears in your budget on its own. Cancel, and it's gone. No copying numbers between tabs.</p></div>
+      <div class="l-feature"><div class="eyebrow">The day</div><h3>Run sheet to check-in</h3>
+        <p>A shareable day-of timeline for vendors, and a tablet-friendly door list that counts your guests in as they arrive.</p></div>
+      <div class="l-feature"><div class="eyebrow">Co-pilot</div><h3>An assistant that acts</h3>
+        <p>"Add a £480 cake deposit due 1 August." Done — logged in your budget, confirmed in chat. It sees your whole event and works on it with you.</p></div>
+    </div>
+  </section>
+
+  <section class="l-strip">
+    <div class="eyebrow" style="color:var(--gold-bright)">Why couples switch</div>
+    <div class="serif" style="font-size:28px;font-weight:500;max-width:640px;margin:14px auto 0;line-height:1.35">
+      "The planning <span class="serif">is</span> the data entry. Nothing gets copied twice, so nothing gets forgotten."</div>
+    <div style="margin-top:30px"><button class="btn btn-primary" onclick="enterApp('settings')">Start with your names &amp; date</button></div>
+  </section>
+
+  <footer class="l-foot">
+    <span class="serif" style="font-style:italic;color:var(--gold)">Zaain247</span>
+    <span>· Made in London</span>
+    <span style="margin-left:auto">Prototype — data lives in this session</span>
+  </footer>
+</div>
+
+<div class="app" id="app" style="display:none">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-mark">Zaain247</div>
+      <div class="brand-sub">Event Management</div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav-label">Plan</div>
+      <button class="ni on" data-s="dash">Dashboard</button>
+      <button class="ni" data-s="guests">Guests <span class="dot" id="nd-guests"></span></button>
+      <button class="ni" data-s="seating">Seating plan</button>
+      <button class="ni" data-s="timeline">Timeline &amp; tasks</button>
+      <button class="ni" data-s="budget">Budget</button>
+      <div class="nav-label">Connect</div>
+      <button class="ni" data-s="vendors">Vendors</button>
+      <button class="ni" data-s="invites">Invitations</button>
+      <button class="ni" data-s="website">Website</button>
+      <button class="ni" data-s="registry">Registry</button>
+      <button class="ni" data-s="comms">Communications</button>
+      <div class="nav-label">Day of</div>
+      <button class="ni" data-s="checkin">Live check-in</button>
+      <button class="ni" data-s="copilot">AI co-pilot</button>
+      <div class="nav-label">Setup</div>
+      <button class="ni" data-s="settings">Event details</button>
+    </nav>
+    <div class="side-foot" id="side-foot"></div>
+  </aside>
+
+  <div class="main">
+    <div class="mobile-nav" id="mnav"></div>
+    <div class="topbar">
+      <span class="tb-title" id="tb-title">Dashboard</span>
+      <span class="tb-status" id="tb-status"></span>
+      <span class="tb-spacer"></span>
+      <span id="tb-trial" class="tag tag-gold" style="margin-right:8px"></span>
+      <span id="tb-demo" class="tb-status" style="cursor:pointer" title="Copy your demo link — share it with family"></span>
+    </div>
+    <div class="view" id="view"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div id="modal-root"></div>
+<div id="paywall-root" style="display:none"></div>
+<div id="guest-root" style="display:none"></div>
+<div id="test-root" style="display:none"></div>
+
+<script>
+/* ================= STATE ================= */
+const state = {
+  event: {
+    a: 'Amira', b: 'Yusuf', type: 'Wedding',
+    date: new Date('2026-09-14T14:00:00'),
+    venue: 'The Orangery, Kew Gardens', city: 'London'
+  },
+  guests: [
+    {id:1,  name:'Fatima Hassan',   party:2, side:'Bride', meal:'Vegetarian', rsvp:'Attending', email:'fatima.h@example.com',  phone:'07700 900101'},
+    {id:2,  name:'Omar Hassan',     party:1, side:'Bride', meal:'Standard',   rsvp:'Attending', email:'omar.h@example.com',    phone:'07700 900105'},
+    {id:3,  name:'Sophie Clarke',   party:2, side:'Bride', meal:'Standard',   rsvp:'Attending', email:'sophie.c@example.com',  phone:'07700 900102'},
+    {id:4,  name:'James Whitfield', party:1, side:'Groom', meal:'Standard',   rsvp:'Pending',   email:'james.w@example.com',   phone:'07700 900106'},
+    {id:5,  name:'Layla Ahmed',     party:3, side:'Groom', meal:'Halal',      rsvp:'Attending', email:'layla.a@example.com',   phone:'07700 900103'},
+    {id:6,  name:'Daniel Osei',     party:2, side:'Groom', meal:'Standard',   rsvp:'Declined',  email:'daniel.o@example.com',  phone:'07700 900107'},
+    {id:7,  name:'Priya Sharma',    party:2, side:'Bride', meal:'Vegan',      rsvp:'Attending', email:'priya.s@example.com',   phone:'07700 900108'},
+    {id:8,  name:'Hana Yusuf',      party:1, side:'Groom', meal:'Halal',      rsvp:'Pending',   email:'hana.y@example.com',    phone:'07700 900109'},
+    {id:9,  name:'Tom Bradley',     party:2, side:'Groom', meal:'Standard',   rsvp:'Attending', email:'tom.b@example.com',     phone:'07700 900104'},
+    {id:10, name:'Noor Khalil',     party:1, side:'Bride', meal:'Halal',      rsvp:'Pending',   email:'noor.k@example.com',    phone:'07700 900110'}
+  ],
+  nextGuestId: 11,
+  tables: [
+    {id:1, name:'Table 1 · Family',  cap:8, guests:[1,2]},
+    {id:2, name:'Table 2 · Friends', cap:8, guests:[3]},
+    {id:3, name:'Table 3',           cap:8, guests:[]},
+    {id:4, name:'Table 4',           cap:8, guests:[]}
+  ],
+  selTable: null,
+  budget: {
+    total: 18000,
+    expenses: [
+      {id:1, cat:'Venue',       label:'The Orangery — hire + catering deposit', amt:7200, paid:true,  due:''},
+      {id:2, cat:'Photography', label:'Elena Vasquez Photography — deposit',    amt:2400, paid:true,  due:'', vendorId:1},
+      {id:3, cat:'Décor & Florals', label:'Bloom & Wild Studio — deposit',        amt:850,  paid:true,  due:'', vendorId:2},
+      {id:4, cat:'Bridalwear, Suiting & Alterations', label:'Dress — final balance', amt:1400, paid:false, due:'15 Aug'},
+      {id:5, cat:'Live Music, DJs & MCs', label:'Aria String Quartet — balance',  amt:600,  paid:false, due:'1 Sep', vendorId:4}
+    ],
+    nextId: 6
+  },
+  tasks: [
+    {id:1, t:'Confirm final menu with caterer',      due:'20 Jul', done:false},
+    {id:2, t:'Send invitations to remaining guests', due:'12 Jul', done:false},
+    {id:3, t:'Book hair & makeup trial',             due:'28 Jul', done:true},
+    {id:4, t:'Order wedding favours',                due:'10 Aug', done:false},
+    {id:5, t:'Final dress fitting',                  due:'30 Aug', done:false}
+  ],
+  nextTaskId: 6,
+  schedule: [
+    {time:'12:00', item:'Vendor access & setup begins'},
+    {time:'13:30', item:'Guests arrive · welcome drinks on the lawn'},
+    {time:'14:00', item:'Ceremony — The Orangery'},
+    {time:'14:45', item:'Photographs & canapés'},
+    {time:'16:30', item:'Wedding breakfast served'},
+    {time:'18:00', item:'Speeches'},
+    {time:'19:30', item:'First dance'},
+    {time:'23:30', item:'Carriages'}
+  ],
+  vendorCategories: ['Photography','Videography','Catering','Venues','Hair & Makeup','Live Music, DJs & MCs',
+    'Bridalwear, Suiting & Alterations','Décor & Florals','Cakes & Desserts','Henna & Bridal Prep',
+    'Guest Experiences','Planning & Coordination','Security & Logistics'],
+  nextVendorId: 9,
+  vendors: [
+    {id:1, name:'Elena Vasquez Photography', cat:'Photography', price:'from £2,400', deposit:2400, rating:4.9, tier:'Featured', booked:true},
+    {id:2, name:'Bloom & Wild Studio',       cat:'Décor & Florals', price:'from £850',   deposit:850,  rating:4.8, tier:'Listed', booked:true},
+    {id:3, name:'The Golden Spoon',          cat:'Catering',    price:'£65 / head',  deposit:1500, rating:4.7, tier:'Featured', booked:false},
+    {id:4, name:'Aria String Quartet',       cat:'Live Music, DJs & MCs', price:'from £600', deposit:600, rating:5.0, tier:'Listed', booked:true},
+    {id:5, name:'Velvet & Vine Styling',     cat:'Bridalwear, Suiting & Alterations', price:'from £1,200', deposit:400, rating:4.6, tier:'Listed', booked:false},
+    {id:6, name:'Sweet Meridian Cakes',      cat:'Cakes & Desserts', price:'from £480', deposit:160, rating:4.9, tier:'Featured', booked:false},
+    {id:7, name:'Amara Henna Studio',        cat:'Henna & Bridal Prep', price:'from £220', deposit:80, rating:5.0, tier:'Listed', booked:false},
+    {id:8, name:'The Orangery Coordinators', cat:'Planning & Coordination', price:'from £900', deposit:300, rating:4.8, tier:'Featured', booked:false}
+  ],
+  invites: [
+    {id:'classic', name:'Classic Serif'},
+    {id:'script',  name:'Modern Script'},
+    {id:'botanic', name:'Botanical'}
+  ],
+  selInvite: 'classic',
+  registry: [
+    {id:1, type:'fund', name:'Honeymoon in Kyoto',        target:2500, given:450},
+    {id:2, type:'fund', name:'First-home fund',           target:2000, given:0},
+    {id:3, type:'gift', name:'Le Creuset casserole dish', price:250,   claimedBy:'Fatima Hassan'},
+    {id:4, type:'gift', name:'Dinner set for eight',      price:180,   claimedBy:''},
+    {id:5, type:'gift', name:'Weekend luggage set',       price:140,   claimedBy:''}
+  ],
+  nextRegId: 6,
+  website: {
+    story: 'We met at a friend\u2019s birthday in Richmond, five summers ago. Yusuf spilled a drink on Amira\u2019s shoes; she made him buy the next round. The rest, as they say, is history.',
+    travel: 'The Orangery is inside Kew Gardens — nearest station Kew Gardens (District line & Overground), 10 minutes\u2019 walk via Victoria Gate. Parking is limited; taxis can drop at Elizabeth Gate. Room blocks held at the Coach & Horses, Kew Green.',
+    sections: {story:true, schedule:true, travel:true, registry:true, rsvp:true}
+  },
+  comms: [
+    {id:1, subject:'Save the date — 14 September', audience:'All guests', sent:'2 Jun', open:'89%'},
+    {id:2, subject:'Accommodation options near Kew', audience:'Attending', sent:'18 Jun', open:'76%'}
+  ],
+  nextCommId: 3,
+  checkins: {},
+  copilot: []
+};
+
+function waLink(phone, message){
+  let n = phone.replace(/[^\d+]/g,'');
+  if(n.startsWith('+')) n = n.slice(1);
+  else if(n.startsWith('0')) n = '44'+n.slice(1);
+  return 'https://wa.me/'+n+'?text='+encodeURIComponent(message);
+}
+
+const BLANK_STATE = JSON.parse(JSON.stringify(state));
+
+/* ================= EVENT TYPE VOCABULARY ================= */
+/* One data model, five celebrations — only the words change. */
+const EVENT_TYPES = {
+  'Wedding':          {heroEyebrow:'The Wedding Of', inviteEyebrow:'Together with their families', rsvpEyebrow:'You are invited to the wedding of', websiteHero:'We\u2019re getting married', two:true,  hostLabel1:'Partner one', hostLabel2:'Partner two',            registryIntro:'Your presence is the real present — but if you\u2019d like to give, here are our wishes.'},
+  'Engagement Party': {heroEyebrow:'The Engagement Of', inviteEyebrow:'Please join us to celebrate the engagement of', rsvpEyebrow:'You are invited to the engagement party of', websiteHero:'We\u2019re engaged!', two:true, hostLabel1:'Partner one', hostLabel2:'Partner two', registryIntro:'No gifts necessary — just bring yourselves. If you\u2019d still like to, here are some ideas.'},
+  'Baby Shower':       {heroEyebrow:'A Baby Shower For', inviteEyebrow:'You are warmly invited to a baby shower for', rsvpEyebrow:'You are invited to a baby shower for', websiteHero:'A little one is on the way', two:false, hostLabel1:'Parent-to-be', hostLabel2:'Co-parent (optional)', registryIntro:'A few things that would help us get ready — thank you for thinking of us.'},
+  'Birthday':          {heroEyebrow:'Celebrating the Birthday Of', inviteEyebrow:'You are invited to celebrate the birthday of', rsvpEyebrow:'You are invited to celebrate the birthday of', websiteHero:'It\u2019s time to celebrate', two:false, hostLabel1:'Guest of honour', hostLabel2:'Co-host (optional)', registryIntro:'Your presence is the gift — but if you\u2019re looking for ideas, here are a few.'},
+  'Anniversary':       {heroEyebrow:'Celebrating the Anniversary Of', inviteEyebrow:'Please join us to celebrate the anniversary of', rsvpEyebrow:'You are invited to celebrate the anniversary of', websiteHero:'Still going strong', two:true, hostLabel1:'Partner one', hostLabel2:'Partner two', registryIntro:'Your presence means everything — and if you\u2019d like to give, here are our wishes.'}
+};
+function vocab(){ return EVENT_TYPES[state.event.type] || EVENT_TYPES['Wedding']; }
+function heroNames(){
+  const e = state.event;
+  if(e.b && e.b.trim()) return esc(e.a)+' <span class="hero-amp">&amp;</span> '+esc(e.b);
+  return esc(e.a);
+}
+function heroNamesPlain(){
+  const e = state.event;
+  return (e.b && e.b.trim()) ? e.a+' & '+e.b : e.a;
+}
+const $  = s => document.querySelector(s);
+const el = (tag, cls, html) => { const e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e; };
+const money = n => '£' + n.toLocaleString('en-GB');
+const initials = n => n.split(' ').map(w=>w[0]).slice(0,2).join('');
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+function modal(contentEl){
+  const root = $('#modal-root'); root.innerHTML='';
+  const ov = el('div','overlay'); const m = el('div','modal');
+  const x = el('button','modal-x','×'); x.setAttribute('aria-label','Close');
+  x.addEventListener('click',closeModal);
+  ov.addEventListener('click',e=>{ if(e.target===ov) closeModal(); });
+  m.appendChild(x); m.appendChild(contentEl); ov.appendChild(m); root.appendChild(ov);
+}
+function closeModal(){ $('#modal-root').innerHTML=''; }
+
+function rsvpTag(r){
+  return r==='Attending' ? '<span class="tag tag-teal">Attending</span>'
+       : r==='Declined'  ? '<span class="tag tag-red">Declined</span>'
+       : '<span class="tag tag-amber">Pending</span>';
+}
+function stats(){
+  const g = state.guests;
+  const heads = g.filter(x=>x.rsvp==='Attending').reduce((s,x)=>s+x.party,0);
+  const committed = state.budget.expenses.reduce((s,e)=>s+e.amt,0);
+  const paid = state.budget.expenses.filter(e=>e.paid).reduce((s,e)=>s+e.amt,0);
+  return {
+    invited: g.length,
+    attending: g.filter(x=>x.rsvp==='Attending').length,
+    pending: g.filter(x=>x.rsvp==='Pending').length,
+    declined: g.filter(x=>x.rsvp==='Declined').length,
+    heads, committed, paid, owing: committed - paid,
+    tasksOpen: state.tasks.filter(t=>!t.done).length,
+    seated: state.tables.reduce((s,t)=>s+t.guests.length,0),
+    checkedIn: Object.values(state.checkins).filter(Boolean).length
+  };
+}
+function daysToGo(){ return Math.max(0, Math.ceil((state.event.date - new Date()) / 86400000)); }
+function planningScore(){
+  const s = stats();
+  const parts = [
+    s.invited ? (s.invited - s.pending)/s.invited : 0,                    // RSVPs replied
+    state.tasks.length ? state.tasks.filter(t=>t.done).length/state.tasks.length : 0,
+    state.vendors.length ? state.vendors.filter(x=>x.booked).length/state.vendors.length : 0,
+    s.attending ? Math.min(1, s.seated/s.attending) : 0,                  // seating
+    state.budget.total ? Math.min(1, s.committed/state.budget.total) : 0  // budget allocated
+  ];
+  return Math.round(parts.reduce((a,x)=>a+x,0)/parts.length*100);
+}
+function fmtDate(d){ return d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}); }
+function download(filename, text){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text],{type:'text/csv'}));
+  a.download = filename; a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ================= DEMO PERSISTENCE ================= */
+/* Each visitor gets a short local demo code so their event survives reloads
+   and can be revisited later on the same device/browser. Uses localStorage,
+   which works on any real web host (Netlify, Vercel, GitHub Pages, etc). */
+function genCode(){
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let c=''; for(let i=0;i<5;i++) c+=chars[Math.floor(Math.random()*chars.length)];
+  return c;
+}
+function demoCodeFromURL(){
+  const m = location.hash.match(/demo=([A-Z0-9]{4,8})/i);
+  return m ? m[1].toUpperCase() : null;
+}
+let demoCode = demoCodeFromURL();
+let storageOK = true;
+let serverOK = true;
+let saveTimer = null;
+
+function serializeState(){
+  const copy = JSON.parse(JSON.stringify(state));
+  copy.event.date = state.event.date.toISOString();
+  return JSON.stringify(copy);
+}
+function applyLoadedState(json){
+  const data = JSON.parse(json);
+  data.event.date = new Date(data.event.date);
+  Object.keys(data).forEach(k=>{ state[k]=data[k]; });
+}
+
+/* Save to the browser instantly (cheap, always available on this device),
+   and to the shared server store in the background (what makes a guest's
+   link work from their own phone). Either can fail without breaking the app. */
+async function saveDemo(){
+  if(!demoCode) return;
+  try{ localStorage.setItem('zaain247:'+demoCode, serializeState()); storageOK = true; }
+  catch(err){ storageOK=false; /* private browsing / storage disabled */ }
+  try{
+    const res = await fetch('/.netlify/functions/demo-store', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ code: demoCode, data: serializeState() })
+    });
+    const data = await res.json();
+    serverOK = !data.error;
+  }catch(err){ serverOK = false; }
+}
+function queueSave(){ clearTimeout(saveTimer); saveTimer=setTimeout(()=>{ saveDemo().catch(()=>{}); }, 500); }
+
+/* Load from the shared server store first — it's the source of truth across
+   devices. Falls back to this browser's own copy if the server can't be
+   reached (offline, or the shared-storage function isn't deployed yet). */
+async function loadDemo(code){
+  try{
+    const res = await fetch('/.netlify/functions/demo-store?code='+encodeURIComponent(code));
+    const data = await res.json();
+    if(data.found && data.data){ applyLoadedState(data.data); serverOK = true; return true; }
+    serverOK = !data.error;
+  }catch(err){ serverOK = false; }
+  try{
+    const raw = localStorage.getItem('zaain247:'+code);
+    if(raw){ applyLoadedState(raw); return true; }
+  }catch(err){ storageOK=false; }
+  return false;
+}
+function setURLCode(code){
+  history.replaceState(null,'',location.pathname+location.search+'#demo='+code);
+}
+function updateDemoBadge(){
+  const b = $('#tb-demo'); if(!b) return;
+  if(!demoCode){ b.textContent=''; return; }
+  b.textContent = serverOK ? ('Demo '+demoCode+' \u00b7 works from any device')
+    : storageOK ? ('Demo '+demoCode+' \u00b7 saved on this device only')
+    : ('Demo '+demoCode+' \u00b7 not saving \u2014 private browsing?');
+}
+async function initDemo(){
+  if(!demoCode) demoCode = genCode();
+  setURLCode(demoCode);
+  const found = await loadDemo(demoCode);
+  if(!found) await saveDemo();
+  updateDemoBadge();
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const badge = $('#tb-demo');
+  if(badge) badge.addEventListener('click',()=>{
+    const base = location.origin + location.pathname;
+    if(navigator.clipboard) navigator.clipboard.writeText(base).then(()=>toast('Link copied — each person who opens it gets their own event'),()=>toast(base));
+    else toast(base);
+  });
+});
+
+/* ================= TRIAL & BILLING ================= */
+/* One week free, then £29.99/month. This is honest, working trial logic —
+   it tracks and enforces the trial on THIS device. Real charging happens
+   through Stripe (or Apple/Google if wrapped as a native app), not here.
+   Paste your live Stripe Payment Link below once you've created one:
+   Stripe Dashboard → Payment Links → New → £29.99/month, 7-day free trial. */
+const BILLING = {
+  trialDays: 7,
+  price: '£29.99',
+  stripeLink: ''   // e.g. 'https://buy.stripe.com/xxxxxxxx' — leave blank while testing
+};
+function trialState(){
+  try{
+    const raw = localStorage.getItem('zaain247_trial');
+    return raw ? JSON.parse(raw) : null;
+  }catch(err){ return null; }
+}
+function startTrial(){
+  const t = {start:Date.now(), subscribed:false};
+  try{ localStorage.setItem('zaain247_trial', JSON.stringify(t)); }catch(err){}
+  return t;
+}
+function setSubscribed(val){
+  const t = trialState() || startTrial();
+  t.subscribed = val;
+  try{ localStorage.setItem('zaain247_trial', JSON.stringify(t)); }catch(err){}
+}
+function trialDaysLeft(t){
+  const elapsed = (Date.now() - t.start) / 86400000;
+  return Math.max(0, Math.ceil(BILLING.trialDays - elapsed));
+}
+function billingStatus(){
+  let t = trialState();
+  if(!t) t = startTrial();
+  const daysLeft = trialDaysLeft(t);
+  return { subscribed: !!t.subscribed, daysLeft, expired: !t.subscribed && daysLeft<=0 };
+}
+function renderPaywall(){
+  const root = $('#paywall-root');
+  root.innerHTML = `
+  <div class="landing" style="min-height:100vh">
+    <nav class="l-nav"><span class="brand-mark">Zaain247</span></nav>
+    <header class="l-hero" style="padding-bottom:56px">
+      <div class="eyebrow">Your free week is up</div>
+      <h1 class="l-h1" style="font-size:44px">We hope it helped you<br><em>picture the day</em>.</h1>
+      <p class="l-sub">Keep every guest, every pound and every plan exactly as you left them —
+        for ${BILLING.price} a month, cancel any time.</p>
+      <div class="l-ctas">
+        <button class="btn btn-primary" id="pw-subscribe">Subscribe — ${BILLING.price}/month</button>
+      </div>
+      <p class="small muted" style="margin-top:18px">No contracts. Cancel any time from Event details.</p>
+    </header>
+  </div>`;
+  root.querySelector('#pw-subscribe').addEventListener('click',()=>{
+    if(BILLING.stripeLink){ location.href = BILLING.stripeLink; }
+    else toast('Payment isn\u2019t connected yet — add a Stripe Payment Link in the code to go live');
+  });
+}
+function checkBilling(){
+  const s = billingStatus();
+  const pw = $('#paywall-root');
+  if(s.expired){
+    $('#app').style.display='none';
+    $('#landing').style.display='none';
+    pw.style.display='block';
+    renderPaywall();
+  } else {
+    pw.style.display='none';
+  }
+  return s;
+}
+function trialResetUsed(){
+  try{ return localStorage.getItem('zaain247_trial_reset_used')==='1'; }
+  catch(err){ return true; } // if storage is unreadable, fail closed rather than allow infinite resets
+}
+function markTrialResetUsed(){
+  try{ localStorage.setItem('zaain247_trial_reset_used','1'); }catch(err){}
+}
+
+function updateTrialBadge(){
+  const b = $('#tb-trial'); if(!b) return;
+  const s = billingStatus();
+  b.textContent = s.subscribed ? 'Subscribed ✓' : s.daysLeft+' day'+(s.daysLeft===1?'':'s')+' left in free trial';
+}
+
+const SCREENS = {
+  dash:{title:'Dashboard'}, guests:{title:'Guests'}, seating:{title:'Seating plan'},
+  timeline:{title:'Timeline & tasks'}, budget:{title:'Budget'}, vendors:{title:'Vendors'},
+  invites:{title:'Invitations'}, website:{title:'Website'}, registry:{title:'Registry'},
+  comms:{title:'Communications'}, checkin:{title:'Live check-in'},
+  copilot:{title:'AI co-pilot'}, settings:{title:'Event details'}
+};
+let current = 'dash';
+let appEntered = false;
+
+function go(id){
+  current = id;
+  document.querySelectorAll('.ni').forEach(n=>n.classList.toggle('on', n.dataset.s===id));
+  $('#tb-title').textContent = SCREENS[id].title;
+  render();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('#nav .ni').forEach(n=>n.addEventListener('click',()=>go(n.dataset.s)));
+
+/* homepage <-> app */
+async function enterApp(target){
+  appEntered = true;
+  const s = checkBilling();
+  if(s.expired) return;
+  $('#landing').style.display='none';
+  $('#app').style.display='flex';
+  if(!enterApp._loaded){ await initDemo(); enterApp._loaded=true; }
+  go(target||'dash');
+}
+const brandEl = document.querySelector('.side .brand');
+brandEl.style.cursor='pointer';
+brandEl.title='Back to homepage';
+brandEl.addEventListener('click',()=>{
+  $('#app').style.display='none';
+  $('#landing').style.display='flex';
+  window.scrollTo(0,0);
+});
+(function(){
+  const m = $('#mnav');
+  Object.keys(SCREENS).forEach(id=>{
+    const b = el('button','ni'+(id==='dash'?' on':''), SCREENS[id].title);
+    b.dataset.s = id; b.addEventListener('click',()=>go(id));
+    m.appendChild(b);
+  });
+})();
+
+function render(){
+  const s = stats();
+  $('#nd-guests').textContent = s.pending ? s.pending+' pending' : '';
+  $('#side-foot').textContent = heroNamesPlain()+' · '+state.event.date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  const status = {
+    dash:    daysToGo()+' days to go',
+    guests:  s.heads+' attending heads',
+    seating: s.seated+' of '+s.attending+' parties seated',
+    timeline:s.tasksOpen+' tasks open',
+    budget:  money(state.budget.total - s.committed)+' unallocated',
+    vendors: state.vendors.filter(v=>v.booked).length+' booked',
+    invites: 'Personalised for every guest',
+    website: 'The hub your guests visit',
+    registry: money(state.registry.reduce((a,x)=>a+(x.type==='fund'?x.given:(x.claimedBy?x.price:0)),0))+' gifted so far',
+    comms:   state.comms.length+' sent',
+    checkin: s.checkedIn+' parties arrived',
+    copilot: 'Sees your live data · can act on it',
+    settings:'Everything updates instantly'
+  };
+  $('#tb-status').textContent = status[current] || '';
+  const v = $('#view'); v.innerHTML='';
+  ({dash:rDash,guests:rGuests,seating:rSeating,timeline:rTimeline,budget:rBudget,vendors:rVendors,
+    invites:rInvites,website:rWebsite,registry:rRegistry,comms:rComms,checkin:rCheckin,
+    copilot:rCopilot,settings:rSettings}[current])(v);
+  updateDemoBadge();
+  if(appEntered){
+    updateTrialBadge();
+    if(checkBilling().expired) return;
+  }
+  queueSave();
+}
+
+/* ================= SETTINGS ================= */
+function dtLocal(d){
+  const p = n => String(n).padStart(2,'0');
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());
+}
+function rSettings(v){
+  const e = state.event;
+  const vc = vocab();
+  const p = el('div','panel',`<div class="panel-head"><span class="panel-title">Your event</span>
+    <span class="right"><span class="tag tag-gold">Flows through every screen</span></span></div>`);
+  const b = el('div','panel-body');
+
+  const typeRow = el('div'); typeRow.style.cssText='margin-bottom:16px';
+  typeRow.appendChild(el('label','small muted','What are you celebrating?'));
+  const chips = el('div'); chips.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-top:7px';
+  Object.keys(EVENT_TYPES).forEach(t=>{
+    const chip = el('button','tag '+(state.event.type===t?'tag-accent':'tag-grey'), esc(t));
+    chip.style.cssText='cursor:pointer;padding:7px 14px;font-size:12px';
+    chip.addEventListener('click',()=>{ state.event.type=t; render(); });
+    chips.appendChild(chip);
+  });
+  typeRow.appendChild(chips);
+  b.appendChild(typeRow);
+
+  const fields = el('div');
+  fields.innerHTML = `
+    <div class="grid g2" style="gap:14px">
+      <label class="small muted">${esc(vc.hostLabel1)}<br><input id="ev-a" value="${esc(e.a)}" style="width:100%;margin-top:5px"></label>
+      <label class="small muted">${esc(vc.hostLabel2)}<br><input id="ev-b" value="${esc(e.b)}" style="width:100%;margin-top:5px"></label>
+      <label class="small muted">Date &amp; time<br><input id="ev-date" type="datetime-local" value="${dtLocal(e.date)}" style="width:100%;margin-top:5px"></label>
+      <label class="small muted">Total budget (£)<br><input id="ev-budget" type="number" value="${state.budget.total}" style="width:100%;margin-top:5px"></label>
+      <label class="small muted">Venue<br><input id="ev-venue" value="${esc(e.venue)}" style="width:100%;margin-top:5px"></label>
+      <label class="small muted">City<br><input id="ev-city" value="${esc(e.city)}" style="width:100%;margin-top:5px"></label>
+    </div>`;
+  b.appendChild(fields);
+  const save = el('button','btn btn-primary','Save event details');
+  save.style.marginTop='18px';
+  save.addEventListener('click',()=>{
+    const a=$('#ev-a').value.trim(), bb=$('#ev-b').value.trim();
+    if(!a) return toast(vc.hostLabel1+' is needed');
+    if(vc.two && !bb) return toast(vc.hostLabel2+' is needed');
+    e.a=a; e.b=bb;
+    const d = new Date($('#ev-date').value); if(!isNaN(d)) e.date=d;
+    e.venue=$('#ev-venue').value.trim()||e.venue; e.city=$('#ev-city').value.trim()||e.city;
+    state.budget.total = Math.max(0,+$('#ev-budget').value||state.budget.total);
+    toast('Saved — your whole event has been updated'); render();
+  });
+  b.appendChild(save); p.appendChild(b); v.appendChild(p);
+
+  const dp = el('div','panel mt',`<div class="panel-head"><span class="panel-title">Your demo</span>
+    <span class="right"><span class="tag tag-gold">Code ${demoCode||'—'}</span></span></div>`);
+  const db = el('div','panel-body');
+  db.innerHTML = `<p class="small muted">Your event saves automatically and now works from any device \u2014 open this same link on your phone or laptop and everything's right there. Send the link below to family and friends; when they open it, they get their own fresh event to try.</p>`;
+  const row = el('div','row');
+  const copyBtn = el('button','btn btn-primary btn-sm','Copy my link (to reopen this event later)');
+  copyBtn.addEventListener('click',()=>{
+    const url = location.href;
+    if(navigator.clipboard) navigator.clipboard.writeText(url).then(()=>toast('Link copied — bookmark it to come back to this event'),()=>toast(url));
+    else toast(url);
+  });
+  row.appendChild(copyBtn); db.appendChild(row);
+
+  const row2 = el('div','row');
+  row2.innerHTML = `<input id="join-code" placeholder="Switch to a demo code" style="flex:1;text-transform:uppercase">`;
+  const joinBtn = el('button','btn btn-ghost btn-sm','Open their demo');
+  joinBtn.addEventListener('click',async()=>{
+    const code = $('#join-code').value.trim().toUpperCase();
+    if(!code) return toast('Enter a demo code first');
+    const found = await loadDemo(code);
+    if(!found) return toast('No demo found with that code');
+    demoCode = code; setURLCode(code); toast('Opened demo '+code); render();
+  });
+  row2.appendChild(joinBtn); db.appendChild(row2);
+
+  const row3 = el('div','row');
+  const freshBtn = el('button','btn btn-ghost btn-sm','Start a brand new blank demo');
+  freshBtn.addEventListener('click',()=>{
+    if(!confirm('Start a fresh demo? This opens a new blank event with a new code — your current one stays saved under '+demoCode+'.')) return;
+    demoCode = genCode(); setURLCode(demoCode);
+    Object.assign(state, JSON.parse(JSON.stringify(BLANK_STATE)));
+    state.event.date = new Date(BLANK_STATE.event.date);
+    saveDemo(); toast('New demo started — code '+demoCode); go('settings');
+  });
+  row3.appendChild(freshBtn); db.appendChild(row3);
+  dp.appendChild(db); v.appendChild(dp);
+
+  const bs = billingStatus();
+  const bp = el('div','panel mt',`<div class="panel-head"><span class="panel-title">Billing</span>
+    <span class="right"><span class="tag ${bs.subscribed?'tag-teal':'tag-gold'}">${bs.subscribed?'Subscribed':bs.daysLeft+' day'+(bs.daysLeft===1?'':'s')+' left in trial'}</span></span></div>`);
+  const bb = el('div','panel-body');
+  bb.innerHTML = `<p class="small muted">One week free, then ${BILLING.price} a month. Cancel any time — nothing is charged automatically without going through checkout.</p>`;
+  if(!bs.subscribed){
+    const subBtn = el('button','btn btn-primary btn-sm','Subscribe now — '+BILLING.price+'/month');
+    subBtn.addEventListener('click',()=>{
+      if(BILLING.stripeLink) location.href = BILLING.stripeLink;
+      else toast('Payment isn\u2019t connected yet — add a Stripe Payment Link in the code to go live');
+    });
+    bb.appendChild(subBtn);
+  } else {
+    const cancelBtn = el('button','btn btn-ghost btn-sm','Cancel subscription (test)');
+    cancelBtn.addEventListener('click',()=>{ setSubscribed(false); toast('Subscription cancelled'); render(); });
+    bb.appendChild(cancelBtn);
+  }
+  const testLabel = el('div','small muted','Testing tools — remove before sending to real customers:');
+  testLabel.style.marginTop='16px'; bb.appendChild(testLabel);
+  const testRow = el('div','row');
+  const fastFwd = el('button','btn btn-ghost btn-sm','Fast-forward: end my trial now');
+  fastFwd.addEventListener('click',()=>{
+    const t = trialState()||startTrial(); t.start = Date.now()-BILLING.trialDays*86400000-1000;
+    try{ localStorage.setItem('zaain247_trial', JSON.stringify(t)); }catch(err){}
+    toast('Trial marked as ended — reload to see the paywall'); render();
+  });
+  const resetUsed = trialResetUsed();
+  const reset = el('button', resetUsed?'btn btn-ghost btn-sm':'btn btn-ghost btn-sm', resetUsed?'Trial reset already used':'Reset trial to day 1 (one-time)');
+  if(resetUsed){
+    reset.disabled = true;
+    reset.style.cssText = 'opacity:.45;cursor:not-allowed';
+    reset.title = 'This can only be used once per device, to stop the free trial being reset indefinitely.';
+  } else {
+    reset.addEventListener('click',()=>{
+      startTrial();
+      markTrialResetUsed();
+      toast('Trial reset — this was a one-time reset and can\u2019t be used again on this device');
+      render();
+    });
+  }
+  testRow.appendChild(fastFwd); testRow.appendChild(reset); bb.appendChild(testRow);
+  bp.appendChild(bb); v.appendChild(bp);
+
+  v.appendChild(el('div','panel mt',`<div class="panel-body small muted">
+    Names flow into the hero, invitations and guest RSVP pages. The date drives the countdown and every schedule.
+    This is a working prototype — data is saved to this demo code only, not a real production database.</div>`));
+}
+
+/* ================= DASHBOARD ================= */
+function rDash(v){
+  const s = stats();
+  const e = state.event;
+  const hero = el('div','hero',`
+    <div class="eyebrow">${vocab().heroEyebrow}</div>
+    <div class="hero-names">${heroNames()}</div>
+    <div class="hero-venue">${esc(e.venue)} · ${esc(e.city)} · ${fmtDate(e.date)}</div>
+    <div class="hero-rule"></div>
+    <div class="count" id="count"></div>
+    <div style="max-width:340px;margin:30px auto 0">
+      <div class="bar" style="height:5px"><i style="width:${planningScore()}%;background:var(--gold)"></i></div>
+      <div class="small" style="margin-top:7px;color:var(--gold);letter-spacing:.08em">${planningScore()}% planned · ${daysToGo()>60?'plenty of time':'the final stretch'}</div>
+    </div>`);
+  const edit = el('button','btn btn-ghost btn-sm hero-edit','Edit details');
+  edit.addEventListener('click',()=>go('settings'));
+  hero.appendChild(edit);
+  v.appendChild(hero);
+  tick();
+
+  const grid = el('div','grid g4');
+  const unalloc = state.budget.total - s.committed;
+  [
+    [s.heads, 'Guests attending', `<span class="tag ${s.pending?'tag-amber':'tag-teal'}">${s.pending?s.pending+' awaiting reply':'All replied'}</span>`],
+    [money(unalloc), 'Budget unallocated', `<span class="tag ${s.owing?'tag-amber':'tag-teal'}">${s.owing?money(s.owing)+' still to pay':'All paid'}</span>`],
+    [s.tasksOpen, 'Tasks open', `<span class="tag tag-grey">Next: ${(state.tasks.find(t=>!t.done)||{due:'—'}).due}</span>`],
+    [state.vendors.filter(x=>x.booked).length+' / '+state.vendors.length, 'Vendors booked', `<span class="tag tag-accent">Marketplace</span>`]
+  ].forEach(([val,key,d])=>{
+    grid.appendChild(el('div','panel metric',`<div class="v">${val}</div><div class="k">${key}</div><div class="d">${d}</div>`));
+  });
+  v.appendChild(grid);
+
+  const two = el('div','grid g2 mt');
+  const p1 = el('div','panel',`<div class="panel-head"><span class="panel-title">Needs your attention</span></div>`);
+  const b1 = el('div','panel-body');
+  const attn = [];
+  if(s.pending) attn.push([s.pending+' guests haven\u2019t replied','Send a reminder from Communications','comms','Remind']);
+  state.tasks.filter(t=>!t.done).slice(0,2).forEach(t=>attn.push([t.t,'Due '+t.due,'timeline','Open']));
+  const unseated = state.guests.filter(g=>g.rsvp==='Attending' && !state.tables.some(t=>t.guests.includes(g.id)));
+  if(unseated.length) attn.push([unseated.length+' attending parties not yet seated','Assign them on the seating plan','seating','Seat them']);
+  const duePay = state.budget.expenses.filter(x=>!x.paid && x.due);
+  if(duePay.length) attn.push([money(duePay.reduce((a,x)=>a+x.amt,0))+' in payments coming up','Next: '+duePay[0].label+' ('+duePay[0].due+')','budget','View']);
+  if(!attn.length) b1.appendChild(el('div','empty','Everything is on track. Enjoy the calm.'));
+  attn.slice(0,5).forEach(([t,d,scr,cta])=>{
+    const r = el('div','row',`<div style="flex:1"><div style="font-weight:500">${esc(t)}</div><div class="small muted" style="margin-top:2px">${esc(d)}</div></div>`);
+    const b = el('button','btn btn-ghost btn-sm',cta); b.addEventListener('click',()=>go(scr)); r.appendChild(b);
+    b1.appendChild(r);
+  });
+  p1.appendChild(b1); two.appendChild(p1);
+
+  const p2 = el('div','panel',`<div class="panel-head"><span class="panel-title">The day, at a glance</span><span class="right"><button class="btn btn-ghost btn-sm" onclick="go('timeline')">Full timeline</button></span></div>`);
+  const b2 = el('div','panel-body');
+  state.schedule.slice(0,6).forEach(x=>{
+    b2.appendChild(el('div','row',`<span class="serif" style="font-size:16px;font-weight:600;width:56px;color:var(--gold)">${x.time}</span><span style="flex:1">${esc(x.item)}</span>`));
+  });
+  p2.appendChild(b2); two.appendChild(p2);
+  v.appendChild(two);
+}
+
+let tickTimer=null;
+function tick(){
+  const c = $('#count'); if(!c) return;
+  const diff = Math.max(0, state.event.date - new Date());
+  const d = Math.floor(diff/86400000), h = Math.floor(diff/3600000)%24, m = Math.floor(diff/60000)%60;
+  c.innerHTML = [[d,'Days'],[h,'Hours'],[m,'Minutes']]
+    .map(([n,l])=>`<div><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+  clearTimeout(tickTimer); tickTimer = setTimeout(tick, 30000);
+}
+
+/* ================= GUESTS ================= */
+const RSVP_CYCLE = {'Pending':'Attending','Attending':'Declined','Declined':'Pending'};
+const MEALS = ['Standard','Vegetarian','Vegan','Halal','Kosher'];
+
+function guestsCSV(){
+  const head = 'name,party,side,meal,email,phone,rsvp';
+  return head+'\n'+state.guests.map(g=>[g.name,g.party,g.side,g.meal,g.email||'',g.phone||'',g.rsvp]
+    .map(x=>String(x).includes(',')?'"'+x+'"':x).join(',')).join('\n');
+}
+function importModal(){
+  const c = el('div');
+  c.innerHTML = `<div class="serif" style="font-size:22px;font-weight:600;margin-bottom:6px">Import guests</div>
+    <p class="small muted" style="margin-bottom:12px">Paste rows from your spreadsheet — one guest per line:<br>
+    <code style="font-size:11px">name, party size, side, meal, email</code> (only the name is required).</p>
+    <textarea id="imp-text" rows="7" style="width:100%" placeholder="Aisha Rahman, 2, Bride, Halal, aisha@example.com&#10;Ben Carter, 1, Groom, Standard"></textarea>`;
+  const b = el('button','btn btn-primary','Import');
+  b.style.marginTop='12px';
+  b.addEventListener('click',()=>{
+    const lines = $('#imp-text').value.split('\n').map(l=>l.trim()).filter(Boolean);
+    let n=0;
+    lines.forEach(l=>{
+      const p = l.split(',').map(x=>x.trim().replace(/^"|"$/g,''));
+      if(!p[0]) return;
+      state.guests.push({id:state.nextGuestId++, name:p[0], party:Math.max(1,parseInt(p[1])||1),
+        side:['Bride','Groom','Both'].includes(p[2])?p[2]:'Both',
+        meal:MEALS.includes(p[3])?p[3]:'Standard', email:p[4]||'', phone:p[5]||'', rsvp:'Pending'});
+      n++;
+    });
+    closeModal(); toast(n? n+' guests imported' : 'Nothing to import — check the format'); render();
+  });
+  c.appendChild(b); modal(c);
+}
+function guestParamFromURL(){
+  const m = location.hash.match(/guest=(\d+)/);
+  return m ? +m[1] : null;
+}
+function rsvpLinkFor(guestId){
+  return location.origin + location.pathname + '#demo=' + demoCode + '&guest=' + guestId;
+}
+function renderGuestPage(guestId){
+  $('#landing').style.display='none';
+  $('#app').style.display='none';
+  $('#paywall-root').style.display='none';
+  const root = $('#guest-root');
+  root.style.display='block';
+
+  const g = state.guests.find(x=>x.id===guestId);
+  const e = state.event;
+
+  if(!g){
+    root.innerHTML = `
+    <div class="landing" style="min-height:100vh">
+      <nav class="l-nav"><span class="brand-mark">Zaain247</span></nav>
+      <header class="l-hero" style="padding-bottom:56px">
+        <div class="eyebrow">Invitation not found</div>
+        <h1 class="l-h1" style="font-size:30px">This link doesn\u2019t match an invitation we know about.</h1>
+        <p class="l-sub">Double-check the link, or get in touch with your host directly.</p>
+      </header>
+    </div>`;
+    return;
+  }
+
+  function draw(){
+    const already = g.rsvp!=='Pending';
+    root.innerHTML = `
+    <div class="landing" style="min-height:100vh">
+      <nav class="l-nav"><span class="brand-mark">Zaain247</span></nav>
+      <header class="l-hero" style="padding-bottom:56px">
+        <div class="eyebrow">${esc(vocab().rsvpEyebrow)}</div>
+        <h1 class="l-h1" style="font-size:38px">${heroNames()}</h1>
+        <p class="l-sub" style="margin-bottom:6px">${fmtDate(e.date)} \u00b7 ${esc(e.venue)}</p>
+        <div class="hero-rule" style="margin:20px auto"></div>
+        ${already ? `
+          <p class="serif" style="font-size:19px;margin-bottom:8px">Dear ${esc(g.name.split(' ')[0])}, you told us: <strong>${g.rsvp}</strong></p>
+          <p class="small muted" style="margin-bottom:20px">Plans changed? You can update your answer below.</p>
+          <button class="btn btn-ghost" id="gp-change">Update my answer</button>
+        ` : `<p class="serif" style="font-size:19px;margin-bottom:20px">Dear ${esc(g.name.split(' ')[0])}, we would love to know if you can join us.</p>`}
+        <div id="gp-form" style="${already?'display:none;':''}margin-top:${already?'24px':'0'}">
+          <div class="l-ctas" style="margin-bottom:22px">
+            <button class="btn btn-primary" id="rp-yes">Delighted to attend</button>
+            <button class="btn btn-ghost" id="rp-no">Regretfully decline</button>
+          </div>
+          <div class="grid g2" style="gap:14px;max-width:420px;margin:0 auto;text-align:left">
+            <label class="small muted">Guests in your party<br>
+              <input id="rp-party" type="number" min="1" value="${g.party}" style="width:100%;margin-top:5px"></label>
+            <label class="small muted">Meal preference<br>
+              <select id="rp-meal" style="width:100%;margin-top:5px">${MEALS.map(m=>`<option ${m===g.meal?'selected':''}>${m}</option>`).join('')}</select></label>
+          </div>
+          <label class="small muted" style="display:block;margin-top:14px;max-width:420px;margin-left:auto;margin-right:auto;text-align:left">
+            A song that will get you dancing<br>
+            <input id="rp-song" value="${esc(g.song||'')}" placeholder="Artist \u2014 track" style="width:100%;margin-top:5px"></label>
+        </div>
+      </header>
+      <footer class="l-foot" style="justify-content:center">
+        <span class="serif" style="font-style:italic;color:var(--gold)">Zaain247</span>
+      </footer>
+    </div>`;
+    if(already){
+      root.querySelector('#gp-change').addEventListener('click',()=>{
+        root.querySelector('#gp-form').style.display='block';
+        root.querySelector('#gp-change').style.display='none';
+      });
+    }
+    root.querySelector('#rp-yes').addEventListener('click',()=>answer(true));
+    root.querySelector('#rp-no').addEventListener('click',()=>answer(false));
+  }
+
+  async function answer(yes){
+    g.rsvp = yes?'Attending':'Declined';
+    g.party = Math.max(1,+root.querySelector('#rp-party').value||g.party);
+    g.meal = root.querySelector('#rp-meal').value;
+    g.song = root.querySelector('#rp-song').value.trim();
+    root.innerHTML = `
+    <div class="landing" style="min-height:100vh">
+      <nav class="l-nav"><span class="brand-mark">Zaain247</span></nav>
+      <header class="l-hero" style="padding-bottom:56px">
+        <div class="eyebrow">One moment</div>
+        <h1 class="l-h1" style="font-size:28px">Sending your reply\u2026</h1>
+      </header>
+    </div>`;
+    await saveDemo();
+    if(!serverOK){
+      root.innerHTML = `
+      <div class="landing" style="min-height:100vh">
+        <nav class="l-nav"><span class="brand-mark">Zaain247</span></nav>
+        <header class="l-hero" style="padding-bottom:56px">
+          <div class="eyebrow">Couldn\u2019t send that</div>
+          <h1 class="l-h1" style="font-size:28px">Your reply didn\u2019t go through \u2014 please try again.</h1>
+          <p class="l-sub">This is usually a connection issue. Check you\u2019re online and tap below to retry.</p>
+          <div class="l-ctas" style="margin-top:20px"><button class="btn btn-primary" id="gp-retry">Try again</button></div>
+        </header>
+      </div>`;
+      root.querySelector('#gp-retry').addEventListener('click',()=>answer(yes));
+      return;
+    }
+    root.innerHTML = `
+    <div class="landing" style="min-height:100vh">
+      <nav class="l-nav"><span class="brand-mark">Zaain247</span></nav>
+      <header class="l-hero" style="padding-bottom:56px">
+        <div class="eyebrow">Thank you</div>
+        <h1 class="l-h1" style="font-size:32px">${yes?'We can\u2019t wait to celebrate with you.':'We\u2019ll miss you \u2014 thank you for letting us know.'}</h1>
+        <p class="l-sub">Your reply has been sent straight to ${heroNamesPlain()}.</p>
+      </header>
+    </div>`;
+  }
+  draw();
+}
+function rsvpPreview(g){
+  const e = state.event;
+  const c = el('div');
+  c.innerHTML = `
+    <div style="text-align:center;padding:6px 4px 2px">
+      <div class="eyebrow">${esc(vocab().rsvpEyebrow)}</div>
+      <div class="serif" style="font-style:italic;font-size:34px;font-weight:500;margin:10px 0 4px">${heroNames()}</div>
+      <div class="small muted">${fmtDate(e.date)} · ${esc(e.venue)}</div>
+      <div class="hero-rule" style="margin:16px auto"></div>
+      <p class="serif" style="font-size:17px;margin-bottom:16px">Dear ${esc(g.name.split(' ')[0])}, we would love to know if you can join us.</p>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;margin-bottom:16px">
+      <button class="btn btn-primary" id="rp-yes">Delighted to attend</button>
+      <button class="btn btn-ghost" id="rp-no">Regretfully decline</button>
+    </div>
+    <div class="grid g2" style="gap:12px">
+      <label class="small muted">Guests in your party<br>
+        <input id="rp-party" type="number" min="1" value="${g.party}" style="width:100%;margin-top:5px"></label>
+      <label class="small muted">Meal preference<br>
+        <select id="rp-meal" style="width:100%;margin-top:5px">${MEALS.map(m=>`<option ${m===g.meal?'selected':''}>${m}</option>`).join('')}</select></label>
+    </div>
+    <label class="small muted" style="display:block;margin-top:12px">A song that will get you dancing<br>
+      <input id="rp-song" value="${esc(g.song||'')}" placeholder="Artist — track" style="width:100%;margin-top:5px"></label>
+    <p class="small muted" style="margin-top:14px;text-align:center">This is exactly what ${esc(g.name.split(' ')[0])} sees at their personal link — their reply writes straight back to your guest list.</p>`;
+  const answer = yes => {
+    g.rsvp = yes?'Attending':'Declined';
+    g.party = Math.max(1,+c.querySelector('#rp-party').value||g.party);
+    g.meal = c.querySelector('#rp-meal').value;
+    g.song = c.querySelector('#rp-song').value.trim();
+    if(!yes) state.tables.forEach(t=>t.guests=t.guests.filter(x=>x!==g.id));
+    closeModal(); toast(g.name+' replied: '+g.rsvp); render();
+  };
+  c.querySelector('#rp-yes').addEventListener('click',()=>answer(true));
+  c.querySelector('#rp-no').addEventListener('click',()=>answer(false));
+  modal(c);
+}
+function rGuests(v){
+  const s = stats();
+  const grid = el('div','grid g4');
+  [[s.invited,'Parties invited'],[s.attending,'Attending'],[s.pending,'Pending'],[s.heads,'Total heads']]
+    .forEach(([val,key])=>grid.appendChild(el('div','panel metric',`<div class="v">${val}</div><div class="k">${key}</div>`)));
+  v.appendChild(grid);
+
+  /* dietary summary — what the caterer asks for */
+  const diets = {};
+  state.guests.filter(g=>g.rsvp==='Attending').forEach(g=>diets[g.meal]=(diets[g.meal]||0)+g.party);
+  const dp = el('div','panel mt',`<div class="panel-head"><span class="panel-title">For the caterer</span>
+    <span class="right"><span class="tag tag-gold">Attending heads by meal</span></span></div>`);
+  const db = el('div','panel-body');
+  db.style.cssText='display:flex;gap:26px;flex-wrap:wrap';
+  if(!Object.keys(diets).length) db.appendChild(el('span','small muted','No confirmed guests yet.'));
+  Object.entries(diets).forEach(([m,n])=>{
+    db.appendChild(el('div','',`<div class="serif" style="font-size:24px;font-weight:600">${n}</div><div class="small muted">${esc(m)}</div>`));
+  });
+  dp.appendChild(db); v.appendChild(dp);
+
+  const add = el('div','panel mt',`<div class="panel-head"><span class="panel-title">Add a guest</span>
+    <span class="right"><button class="btn btn-ghost btn-sm" id="g-import">Import CSV</button>
+    <button class="btn btn-ghost btn-sm" id="g-export">Export CSV</button></span></div>`);
+  const form = el('div','panel-body');
+  form.style.cssText='display:flex;gap:10px;flex-wrap:wrap;align-items:center';
+  form.innerHTML = `
+    <input id="ng-name" placeholder="Full name" style="flex:2;min-width:150px">
+    <input id="ng-email" placeholder="Email" style="flex:2;min-width:150px">
+    <input id="ng-phone" placeholder="Mobile (optional)" style="flex:1.3;min-width:130px">
+    <input id="ng-party" type="number" min="1" value="1" style="width:74px" aria-label="Party size">
+    <select id="ng-side"><option>Bride</option><option>Groom</option><option>Both</option></select>
+    <select id="ng-meal">${MEALS.map(m=>`<option>${m}</option>`).join('')}</select>`;
+  const addBtn = el('button','btn btn-primary','Add guest');
+  addBtn.addEventListener('click',()=>{
+    const name = $('#ng-name').value.trim();
+    if(!name) return toast('Enter the guest\u2019s name first');
+    state.guests.push({id:state.nextGuestId++, name, party:Math.max(1,+$('#ng-party').value||1),
+      side:$('#ng-side').value, meal:$('#ng-meal').value, email:$('#ng-email').value.trim(), phone:$('#ng-phone').value.trim(), rsvp:'Pending'});
+    toast(name+' added to the guest list'); render();
+  });
+  form.appendChild(addBtn); add.appendChild(form); v.appendChild(add);
+  add.querySelector('#g-import').addEventListener('click',importModal);
+  add.querySelector('#g-export').addEventListener('click',()=>{ download('guest-list.csv', guestsCSV()); toast('Guest list downloaded'); });
+
+  const list = el('div','panel mt',`<div class="panel-head"><span class="panel-title">Guest list</span>
+    <span class="right"><input id="g-search" placeholder="Search guests" style="width:190px;padding:6px 11px"></span></div>`);
+  const body = el('div','panel-body');
+  list.appendChild(body); v.appendChild(list);
+
+  function draw(filter=''){
+    body.innerHTML='';
+    const f = filter.toLowerCase();
+    const rows = state.guests.filter(g=>g.name.toLowerCase().includes(f));
+    if(!rows.length){ body.appendChild(el('div','empty','No guests match. Add one above or import your spreadsheet.')); return; }
+    rows.forEach(g=>{
+      const r = el('div','row',`
+        <div class="avatar">${initials(g.name)}</div>
+        <div style="flex:1;min-width:0"><div style="font-weight:500">${esc(g.name)}</div>
+          <div class="small muted">${g.party} ${g.party>1?'guests':'guest'} · ${g.side} · ${g.meal}${g.email?' · '+esc(g.email):''}</div></div>`);
+      if(g.phone){
+        const wa = el('button','btn btn-teal btn-sm','WhatsApp');
+        wa.title = 'Opens WhatsApp with an RSVP message ready to send';
+        wa.addEventListener('click',()=>{
+          const msg = `Hi ${g.name.split(' ')[0]}! You're invited to ${heroNamesPlain()}'s ${state.event.type.toLowerCase()} on ${fmtDate(state.event.date)}. Could you let us know if you can make it?`;
+          window.open(waLink(g.phone, msg), '_blank');
+        });
+        r.appendChild(wa);
+      }
+      const prev = el('button','btn btn-ghost btn-sm','RSVP link');
+      prev.title='Preview the page this guest sees';
+      prev.addEventListener('click',()=>rsvpPreview(g));
+      const rsvpBtn = el('button','',rsvpTag(g.rsvp));
+      rsvpBtn.title='Click to change RSVP manually';
+      rsvpBtn.addEventListener('click',()=>{ g.rsvp=RSVP_CYCLE[g.rsvp];
+        if(g.rsvp!=='Attending') state.tables.forEach(t=>t.guests=t.guests.filter(x=>x!==g.id));
+        render(); });
+      const del = el('button','btn btn-ghost btn-sm','Remove');
+      del.addEventListener('click',()=>{ state.guests=state.guests.filter(x=>x.id!==g.id);
+        state.tables.forEach(t=>t.guests=t.guests.filter(x=>x!==g.id));
+        toast(g.name+' removed'); render(); });
+      r.appendChild(prev); r.appendChild(rsvpBtn); r.appendChild(del);
+      body.appendChild(r);
+    });
+  }
+  draw();
+  list.querySelector('#g-search').addEventListener('input',e=>draw(e.target.value));
+}
+
+/* ================= SEATING ================= */
+function rSeating(v){
+  const attending = state.guests.filter(g=>g.rsvp==='Attending');
+  const seatedIds = new Set(state.tables.flatMap(t=>t.guests));
+  const unseated = attending.filter(g=>!seatedIds.has(g.id));
+
+  v.appendChild(el('p','small muted','Select a table, then tap a guest below to seat their party there. Tap × on a chip to unseat.'));
+
+  const grid = el('div','grid g2 mt');
+  state.tables.forEach(t=>{
+    const heads = t.guests.reduce((s,id)=>{const g=state.guests.find(x=>x.id===id);return s+(g?g.party:0);},0);
+    const card = el('div','stable'+(state.selTable===t.id?' sel':''));
+    card.innerHTML = `<div style="display:flex;align-items:baseline;gap:10px;margin-bottom:10px">
+      <span class="serif" style="font-size:19px;font-weight:600">${esc(t.name)}</span>
+      <span class="small muted" style="margin-left:auto">${heads} / ${t.cap} seats</span></div>`;
+    const chips = el('div');
+    t.guests.forEach(id=>{
+      const g = state.guests.find(x=>x.id===id); if(!g) return;
+      const chip = el('span','seat-chip',`${esc(g.name)} (${g.party})`);
+      const x = el('button','','×'); x.setAttribute('aria-label','Unseat '+g.name);
+      x.addEventListener('click',ev=>{ev.stopPropagation(); t.guests=t.guests.filter(i=>i!==id); render();});
+      chip.appendChild(x); chips.appendChild(chip);
+    });
+    if(!t.guests.length) chips.appendChild(el('span','small muted','Empty — select and seat guests'));
+    card.appendChild(chips);
+    card.addEventListener('click',()=>{ state.selTable = state.selTable===t.id?null:t.id; render(); });
+    grid.appendChild(card);
+  });
+  v.appendChild(grid);
+
+  const addT = el('button','btn btn-ghost mt','+ Add table');
+  addT.addEventListener('click',()=>{ state.tables.push({id:Date.now(),name:'Table '+(state.tables.length+1),cap:8,guests:[]}); render(); });
+  v.appendChild(addT);
+
+  const pool = el('div','panel mt',`<div class="panel-head"><span class="panel-title">Unseated parties</span>
+    <span class="right"><span class="tag ${unseated.length?'tag-amber':'tag-teal'}">${unseated.length?unseated.length+' to seat':'Everyone seated'}</span></span></div>`);
+  const pb = el('div','panel-body');
+  if(!unseated.length) pb.appendChild(el('div','empty','Every attending party has a seat. Lovely.'));
+  unseated.forEach(g=>{
+    const r = el('div','row',`<div class="avatar">${initials(g.name)}</div>
+      <div style="flex:1"><div style="font-weight:500">${esc(g.name)}</div><div class="small muted">Party of ${g.party} · ${g.meal}</div></div>`);
+    const b = el('button', state.selTable?'btn btn-primary btn-sm':'btn btn-ghost btn-sm', state.selTable?'Seat here':'Select a table first');
+    b.addEventListener('click',()=>{
+      if(!state.selTable) return toast('Select a table above first');
+      const t = state.tables.find(x=>x.id===state.selTable);
+      const heads = t.guests.reduce((s,id)=>{const gg=state.guests.find(x=>x.id===id);return s+(gg?gg.party:0);},0);
+      if(heads + g.party > t.cap) return toast('Not enough seats left at '+t.name);
+      t.guests.push(g.id); toast(g.name+' seated at '+t.name); render();
+    });
+    r.appendChild(b); pb.appendChild(r);
+  });
+  pool.appendChild(pb); v.appendChild(pool);
+}
+
+/* ================= TIMELINE & TASKS ================= */
+function rTimeline(v){
+  const two = el('div','grid g2');
+  const p1 = el('div','panel',`<div class="panel-head"><span class="panel-title">Day-of schedule</span>
+    <span class="right"><button class="btn btn-ghost btn-sm" id="sc-copy">Copy for vendors</button></span></div>`);
+  const b1 = el('div','panel-body');
+  state.schedule.forEach((x,i)=>{
+    const r = el('div','row',`<span class="serif" style="font-size:17px;font-weight:600;width:60px;color:var(--gold)">${x.time}</span><span style="flex:1">${esc(x.item)}</span>`);
+    const del = el('button','btn btn-ghost btn-sm','Remove');
+    del.addEventListener('click',()=>{ state.schedule.splice(i,1); render(); });
+    r.appendChild(del); b1.appendChild(r);
+  });
+  const af = el('div','row');
+  af.innerHTML = `<input id="sc-time" placeholder="19:45" style="width:76px"><input id="sc-item" placeholder="Add a moment to the day" style="flex:1">`;
+  const ab = el('button','btn btn-ghost btn-sm','Add');
+  ab.addEventListener('click',()=>{
+    const t=$('#sc-time').value.trim(), it=$('#sc-item').value.trim();
+    if(!t||!it) return toast('Add a time and a description');
+    state.schedule.push({time:t,item:it});
+    state.schedule.sort((a,b)=>a.time.localeCompare(b.time)); render();
+  });
+  af.appendChild(ab); b1.appendChild(af);
+  p1.appendChild(b1); two.appendChild(p1);
+  p1.querySelector('#sc-copy').addEventListener('click',()=>{
+    const txt = state.event.a+' & '+state.event.b+' — '+fmtDate(state.event.date)+'\n'+state.event.venue+'\n\n'+
+      state.schedule.map(x=>x.time+'  '+x.item).join('\n');
+    navigator.clipboard && navigator.clipboard.writeText(txt).then(()=>toast('Run sheet copied — paste it anywhere'),()=>toast('Copy blocked by browser'));
+  });
+
+  const open = state.tasks.filter(t=>!t.done).length;
+  const p2 = el('div','panel',`<div class="panel-head"><span class="panel-title">Planning tasks</span>
+    <span class="right"><span class="tag ${open?'tag-amber':'tag-teal'}">${open?open+' open':'All done'}</span></span></div>`);
+  const b2 = el('div','panel-body');
+  state.tasks.forEach(t=>{
+    const r = el('div','row');
+    const cb = el('button','', t.done ? '<span class="tag tag-teal">Done</span>' : '<span class="tag tag-grey">Mark done</span>');
+    cb.addEventListener('click',()=>{ t.done=!t.done; render(); });
+    r.appendChild(cb);
+    const label = el('span','',`${esc(t.t)}`);
+    label.style.cssText='flex:1;'+(t.done?'text-decoration:line-through;color:var(--faint)':'');
+    r.appendChild(label);
+    r.appendChild(el('span','small muted','Due '+t.due));
+    b2.appendChild(r);
+  });
+  const tf = el('div','row');
+  tf.innerHTML = `<input id="tk-t" placeholder="New task" style="flex:1"><input id="tk-d" placeholder="Due (e.g. 22 Aug)" style="width:126px">`;
+  const tb = el('button','btn btn-ghost btn-sm','Add');
+  tb.addEventListener('click',()=>{
+    const t=$('#tk-t').value.trim(); if(!t) return toast('Give the task a name');
+    state.tasks.push({id:state.nextTaskId++, t, due:$('#tk-d').value.trim()||'—', done:false}); render();
+  });
+  tf.appendChild(tb); b2.appendChild(tf);
+  p2.appendChild(b2); two.appendChild(p2);
+  v.appendChild(two);
+
+  const songs = state.guests.filter(g=>g.song);
+  const pl = el('div','panel mt',`<div class="panel-head"><span class="panel-title">Guest playlist</span>
+    <span class="right"><span class="tag tag-gold">${songs.length} request${songs.length===1?'':'s'} via RSVP</span></span></div>`);
+  const plb = el('div','panel-body');
+  if(!songs.length) plb.appendChild(el('div','empty','Song requests arrive automatically as guests RSVP — hand this list straight to your DJ.'));
+  songs.forEach(g=>plb.appendChild(el('div','row',`
+    <div class="avatar">♪</div><span style="flex:1;font-weight:500">${esc(g.song)}</span>
+    <span class="small muted">requested by ${esc(g.name.split(' ')[0])}</span>`)));
+  pl.appendChild(plb); v.appendChild(pl);
+}
+
+/* ================= BUDGET ================= */
+function rBudget(v){
+  const s = stats();
+  const unalloc = state.budget.total - s.committed;
+  const pctC = state.budget.total?Math.min(100,Math.round(s.committed/state.budget.total*100)):0;
+  const pctP = state.budget.total?Math.min(100,Math.round(s.paid/state.budget.total*100)):0;
+
+  const top = el('div','panel',`<div class="panel-head"><span class="panel-title">Overview</span>
+    <span class="right"><button class="btn btn-ghost btn-sm" onclick="go('settings')">Change total</button></span></div>`);
+  const tb = el('div','panel-body');
+  tb.innerHTML = `
+    <div style="display:flex;gap:34px;flex-wrap:wrap;align-items:baseline">
+      <div><span class="serif" style="font-size:36px;font-weight:500;color:${unalloc>=0?'var(--teal)':'var(--red)'}">${money(unalloc)}</span><div class="small muted">unallocated of ${money(state.budget.total)}</div></div>
+      <div><span class="serif" style="font-size:24px;font-weight:600">${money(s.paid)}</span><div class="small muted">paid so far</div></div>
+      <div><span class="serif" style="font-size:24px;font-weight:600;color:${s.owing?'var(--amber)':'var(--ink)'}">${money(s.owing)}</span><div class="small muted">still to pay</div></div>
+    </div>
+    <div class="bar" style="margin-top:16px;height:8px;position:relative">
+      <i style="width:${pctC}%;background:var(--gold-soft);position:absolute;inset:0;border-right:1px solid var(--gold)"></i>
+      <i style="width:${pctP}%;background:var(--teal);position:absolute;inset:0"></i>
+    </div>
+    <div class="small muted" style="margin-top:6px">Solid = paid · tinted = committed but unpaid</div>`;
+  top.appendChild(tb); v.appendChild(top);
+
+  const upcoming = state.budget.expenses.filter(e=>!e.paid);
+  if(upcoming.length){
+    const up = el('div','panel mt',`<div class="panel-head"><span class="panel-title">Payments coming up</span>
+      <span class="right"><span class="tag tag-amber">${money(upcoming.reduce((a,x)=>a+x.amt,0))} owing</span></span></div>`);
+    const ub = el('div','panel-body');
+    upcoming.forEach(e=>{
+      const r = el('div','row',`<span style="flex:1">${esc(e.label)}</span>
+        <span class="small muted">${e.due?'due '+esc(e.due):'no date set'}</span>
+        <span class="serif" style="font-size:16px;font-weight:600">${money(e.amt)}</span>`);
+      const pay = el('button','btn btn-teal btn-sm','Mark paid');
+      pay.addEventListener('click',()=>{ e.paid=true; toast(money(e.amt)+' marked paid'); render(); });
+      r.appendChild(pay); ub.appendChild(r);
+    });
+    up.appendChild(ub); v.appendChild(up);
+  }
+
+  const cats = {};
+  state.budget.expenses.forEach(e=>cats[e.cat]=(cats[e.cat]||0)+e.amt);
+  const catPanel = el('div','panel mt',`<div class="panel-head"><span class="panel-title">By category</span>
+    <span class="right"><span class="tag tag-gold">vs typical UK weddings</span></span></div>`);
+  const cb = el('div','panel-body');
+  const BENCH = {Venue:40, Catering:15, Photography:10, Videography:4, 'Bridalwear, Suiting & Alterations':8,
+    'Décor & Florals':7, 'Live Music, DJs & MCs':6, 'Cakes & Desserts':2, 'Henna & Bridal Prep':2, Other:6};
+  const maxCat = Math.max(1,...Object.values(cats));
+  Object.entries(cats).sort((a,b)=>b[1]-a[1]).forEach(([c,amt])=>{
+    const yours = state.budget.total?Math.round(amt/state.budget.total*100):0;
+    const typ = BENCH[c]||7;
+    const over = yours > typ + 5;
+    cb.appendChild(el('div','row',`
+      <span style="width:110px;font-weight:500">${esc(c)}</span>
+      <div class="bar" style="flex:1"><i style="width:${Math.round(amt/maxCat*100)}%;background:${over?'var(--amber)':'var(--night)'}"></i></div>
+      <span class="small ${over?'':'muted'}" style="width:150px;text-align:right;${over?'color:var(--amber)':''}">${yours}% of budget · typical ~${typ}%</span>
+      <span class="small" style="width:74px;text-align:right">${money(amt)}</span>`));
+  });
+  cb.appendChild(el('div','small muted',`<div style="padding-top:10px">Typical shares are indicative UK averages — every wedding weights things differently.</div>`));
+  catPanel.appendChild(cb); v.appendChild(catPanel);
+
+  const exp = el('div','panel mt',`<div class="panel-head"><span class="panel-title">All expenses</span></div>`);
+  const eb = el('div','panel-body');
+  state.budget.expenses.forEach(e=>{
+    const r = el('div','row',`<span class="tag tag-grey" style="width:96px;justify-content:center">${esc(e.cat)}</span>
+      <span style="flex:1">${esc(e.label)}${e.vendorId?' <span class="tag tag-gold">vendor</span>':''}</span>
+      <span class="tag ${e.paid?'tag-teal':'tag-amber'}">${e.paid?'Paid':'Unpaid'}</span>
+      <span class="serif" style="font-size:16px;font-weight:600">${money(e.amt)}</span>`);
+    const d = el('button','btn btn-ghost btn-sm','Remove');
+    d.addEventListener('click',()=>{ state.budget.expenses=state.budget.expenses.filter(x=>x.id!==e.id); render(); });
+    r.appendChild(d); eb.appendChild(r);
+  });
+  const f = el('div','row');
+  f.innerHTML = `<select id="ex-cat" style="width:150px"><option>Venue</option><option>Catering</option><option>Photography</option><option>Videography</option><option>Décor & Florals</option><option>Bridalwear, Suiting & Alterations</option><option>Live Music, DJs & MCs</option><option>Cakes & Desserts</option><option>Henna & Bridal Prep</option><option>Other</option></select>
+    <input id="ex-label" placeholder="What is it for?" style="flex:1">
+    <input id="ex-amt" type="number" placeholder="£" style="width:88px">
+    <input id="ex-due" placeholder="Due (opt.)" style="width:96px">`;
+  const ab = el('button','btn btn-primary btn-sm','Add');
+  ab.addEventListener('click',()=>{
+    const label=$('#ex-label').value.trim(), amt=+$('#ex-amt').value;
+    if(!label||!amt) return toast('Add a description and an amount');
+    state.budget.expenses.push({id:state.budget.nextId++, cat:$('#ex-cat').value, label, amt, paid:false, due:$('#ex-due').value.trim()});
+    toast('Expense added'); render();
+  });
+  f.appendChild(ab); eb.appendChild(f);
+  exp.appendChild(eb); v.appendChild(exp);
+}
+
+/* ================= VENDORS ================= */
+let vendorFilter = 'All';
+function rVendors(v){
+  const head = el('div');
+  head.innerHTML = `<div class="eyebrow">Carefully curated</div>
+    <div class="serif" style="font-size:26px;font-weight:500;margin:8px 0 4px">All your most-loved vendors <em style="color:var(--gold)">in one place</em></div>
+    <p class="small muted">The moment you say yes to one, your budget already knows — no copying deposits between tabs.</p>`;
+  v.appendChild(head);
+
+  const chips = el('div','mt'); chips.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
+  ['All',...state.vendorCategories].forEach(c=>{
+    const b = el('button', 'tag '+(vendorFilter===c?'tag-accent':'tag-grey'), esc(c));
+    b.style.cssText='cursor:pointer;padding:6px 13px;font-size:11.5px';
+    b.addEventListener('click',()=>{ vendorFilter=c; render(); });
+    chips.appendChild(b);
+  });
+  v.appendChild(chips);
+
+  const list = state.vendors.filter(x=>vendorFilter==='All'||x.cat===vendorFilter);
+  const grid = el('div','grid g3 mt');
+  if(!list.length) grid.appendChild(el('div','empty','No vendors in this category yet — add one below, or check back soon.'));
+  list.forEach(x=>{
+    const card = el('div','panel');
+    card.innerHTML = `<div class="panel-body">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+        <span class="tag ${x.tier==='Featured'?'tag-gold':'tag-grey'}">${x.tier==='Featured'?'★ Featured':x.cat}</span>
+        <span class="small" style="margin-left:auto;color:var(--gold)">${x.rating?'★ '+x.rating:'Not yet rated'}</span></div>
+      <div class="serif" style="font-size:19px;font-weight:600;line-height:1.25">${esc(x.name)}</div>
+      <div class="small muted" style="margin:2px 0 2px">${esc(x.cat)}</div>
+      <div class="small muted" style="margin-bottom:14px">${esc(x.price)} · deposit ${money(x.deposit)}</div></div>`;
+    const foot = el('div'); foot.style.cssText='padding:0 20px 18px;display:flex;gap:8px';
+    const b = el('button', x.booked?'btn btn-teal btn-sm':'btn btn-ghost btn-sm', x.booked?'Booked ✓':'Enquire & book');
+    b.addEventListener('click',()=>{
+      x.booked=!x.booked;
+      if(x.booked){
+        if(!state.budget.expenses.some(e=>e.vendorId===x.id))
+          state.budget.expenses.push({id:state.budget.nextId++, cat:x.cat, label:x.name+' — deposit', amt:x.deposit, paid:false, due:'', vendorId:x.id});
+        toast(x.name+' booked — '+money(x.deposit)+' deposit added to budget');
+      } else {
+        state.budget.expenses = state.budget.expenses.filter(e=>e.vendorId!==x.id);
+        toast(x.name+' cancelled — budget updated');
+      }
+      render();
+    });
+    const del = el('button','btn btn-ghost btn-sm','Remove');
+    del.title = 'Remove from your list';
+    del.addEventListener('click',()=>{
+      state.vendors = state.vendors.filter(v2=>v2.id!==x.id);
+      state.budget.expenses = state.budget.expenses.filter(e=>e.vendorId!==x.id);
+      toast(x.name+' removed'); render();
+    });
+    foot.appendChild(b); foot.appendChild(del); card.appendChild(foot);
+    grid.appendChild(card);
+  });
+  v.appendChild(grid);
+
+  const addP = el('div','panel mt',`<div class="panel-head"><span class="panel-title">Add a vendor of your own</span>
+    <span class="right"><span class="tag tag-grey">Not on our list? Add anyone you're considering</span></span></div>`);
+  const addB = el('div','panel-body');
+  addB.style.cssText='display:flex;gap:10px;flex-wrap:wrap;align-items:center';
+  addB.innerHTML = `
+    <input id="av-name" placeholder="Vendor or business name" style="flex:2;min-width:180px">
+    <select id="av-cat">${state.vendorCategories.map(c=>`<option>${esc(c)}</option>`).join('')}</select>
+    <input id="av-price" placeholder="Price, e.g. from £500" style="width:150px">
+    <input id="av-deposit" type="number" placeholder="Deposit £" style="width:110px">`;
+  const addBtn = el('button','btn btn-primary','Add vendor');
+  addBtn.addEventListener('click',()=>{
+    const name = $('#av-name').value.trim();
+    if(!name) return toast('Give the vendor a name first');
+    state.vendors.push({
+      id: state.nextVendorId++, name, cat: $('#av-cat').value,
+      price: $('#av-price').value.trim() || 'Price on request',
+      deposit: Math.max(0, +$('#av-deposit').value || 0),
+      rating: 0, tier: 'Listed', booked: false
+    });
+    toast(name+' added to your vendor list'); render();
+  });
+  addB.appendChild(addBtn); addP.appendChild(addB); v.appendChild(addP);
+
+  const cta = el('div','panel mt',`<div class="panel-body" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+    <div style="flex:1;min-width:220px">
+      <div class="eyebrow">For suppliers</div>
+      <div style="font-weight:500;margin-top:4px">Couples fall in love with your work. We make sure they can act on it.</div>
+      <div class="small muted" style="margin-top:3px">Listed from £29/mo · Featured from £59/mo · 1 month free, cancel anytime</div>
+    </div>
+    <button class="btn btn-primary btn-sm">List your business</button></div>`);
+  v.appendChild(cta);
+}
+
+/* ================= INVITATIONS ================= */
+function invHTML(id){
+  const e = state.event;
+  const date = fmtDate(e.date);
+  const solo = !(e.b && e.b.trim());
+  if(id==='classic') return `<div class="inv-preview" style="background:#FFFDF6">
+      <div class="eyebrow">${esc(vocab().inviteEyebrow)}</div>
+      <div class="serif" style="font-size:30px;font-weight:500;margin:16px 0">${esc(e.a)}${solo?'':`<br><span style="font-style:italic;font-size:20px;color:var(--gold)">and</span><br>${esc(e.b)}`}</div>
+      <div style="width:36px;border-top:1px solid var(--gold);margin:6px 0 14px"></div>
+      <div class="small muted">${date}<br>${esc(e.venue)}</div></div>`;
+  if(id==='script') return `<div class="inv-preview" style="background:#fff;border-top:10px solid var(--night);border-bottom:10px solid var(--night)">
+      <div class="serif" style="font-style:italic;font-size:34px;font-weight:600;line-height:1.15">${esc(e.a)}${solo?'':`<br>&amp;<br>${esc(e.b)}`}</div>
+      <div style="width:60px;border-top:1px solid var(--gold);margin:18px 0 10px"></div>
+      <div style="font-size:10px;letter-spacing:.24em;text-transform:uppercase">${date}</div></div>`;
+  return `<div class="inv-preview" style="background:var(--teal-soft)">
+      <div style="font-size:26px">✿</div>
+      <div class="serif" style="font-size:26px;font-weight:500;margin:12px 0">${esc(e.a)}${solo?'':` <span style="color:var(--teal)">&amp;</span> ${esc(e.b)}`}</div>
+      <div class="small" style="color:var(--teal)">request the pleasure of your company</div>
+      <div class="small muted" style="margin-top:12px">${date} · ${esc(e.city)}</div></div>`;
+}
+function rInvites(v){
+  v.appendChild(el('p','small muted','Choose a design — every invitation is personalised with each guest\u2019s name and carries their personal RSVP link. Sending logs into Communications.'));
+  const grid = el('div','grid g3 mt');
+  state.invites.forEach(t=>{
+    const c = el('div','inv-card'+(state.selInvite===t.id?' sel':''), invHTML(t.id) +
+      `<div class="inv-meta">${t.name}<span style="margin-left:auto" class="${state.selInvite===t.id?'tag tag-accent':'small muted'}">${state.selInvite===t.id?'Selected':'Select'}</span></div>`);
+    c.addEventListener('click',()=>{ state.selInvite=t.id; render(); });
+    grid.appendChild(c);
+  });
+  v.appendChild(grid);
+
+  const bar = el('div','panel mt');
+  const bb = el('div','panel-body'); bb.style.cssText='display:flex;align-items:center;gap:14px;flex-wrap:wrap';
+  const first = state.guests[0];
+  bb.appendChild(el('span','small muted',`Sample greeting: <em class="serif" style="font-size:15px">\u201cDear ${first?esc(first.name.split(' ')[0]):'Guest'}, ${esc(vocab().inviteEyebrow.toLowerCase())}\u2026\u201d</em>`));
+  const send = el('button','btn btn-primary','Send to '+state.guests.length+' guests \u2197');
+  send.addEventListener('click',async()=>{
+    const withEmail = state.guests.filter(g=>g.email);
+    if(!withEmail.length) return toast('No guests have an email address yet \u2014 add some on the Guests screen');
+    const eventType = state.event.type.toLowerCase();
+    const message = `Dear {{name}},\n\n${vocab().inviteEyebrow} ${heroNamesPlain()}, celebrating their ${eventType} on ${fmtDate(state.event.date)} at ${state.event.venue}.\n\nPlease let us know if you can join us:\n{{rsvp_link}}\n\nWith love,\n${heroNamesPlain()}`;
+    send.disabled = true; send.textContent = 'Sending\u2026';
+    try{
+      const res = await fetch('/.netlify/functions/send-email', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          guests: withEmail.map(g=>({name:g.name, email:g.email, rsvp_link: rsvpLinkFor(g.id)})),
+          subject: `You're invited \u2014 ${heroNamesPlain()}'s ${state.event.type}`,
+          message, eventName: heroNamesPlain()
+        })
+      });
+      const data = await res.json();
+      if(data.error==='not_configured'){
+        toast(data.message);
+      } else if(data.error){
+        toast('Couldn\u2019t send: '+(data.message||'something went wrong'));
+      } else if(data.sent===0 && data.failed && data.failed.length){
+        toast('Resend rejected the send: '+data.failed[0]);
+      } else {
+        const name = state.invites.find(x=>x.id===state.selInvite).name;
+        state.comms.unshift({id:state.nextCommId++, subject:'Invitation \u2014 '+name+' design', audience:'All guests',
+          sent:new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'}), open:'\u2014'});
+        toast('Sent to '+data.sent+' guests, each with their own RSVP link'+(data.missingEmail?' ('+data.missingEmail+' missing email)':'')+(data.failed&&data.failed.length?' \u2014 '+data.failed.length+' batch(es) failed':''));
+      }
+    }catch(err){
+      toast('Couldn\u2019t reach the email service \u2014 this only works once deployed to Netlify with a Resend key configured');
+    }
+    send.disabled = false; send.textContent = 'Send to '+state.guests.length+' guests \u2197';
+    render();
+  });
+  bb.appendChild(send);
+  bar.appendChild(bb); v.appendChild(bar);
+}
+
+/* ================= COMMUNICATIONS ================= */
+function rComms(v){
+  const noEmail = state.guests.filter(g=>!g.email).length;
+  if(noEmail) v.appendChild(el('div','panel',`<div class="panel-body small" style="color:var(--amber)">
+    ${noEmail} guest${noEmail>1?'s have':' has'} no email address — they won\u2019t receive messages. Add contacts on the Guests screen.</div>`));
+
+  const compose = el('div','panel'+(noEmail?' mt':''),`<div class="panel-head"><span class="panel-title">New message</span></div>`);
+  const cb = el('div','panel-body');
+  cb.innerHTML = `
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+      <input id="cm-subject" placeholder="Subject" style="flex:2;min-width:200px">
+      <select id="cm-aud"><option>All guests</option><option>Attending</option><option>Pending</option></select>
+    </div>
+    <textarea id="cm-body" rows="4" style="width:100%" placeholder="Dear {{name}}, \u2026&#10;&#10;Use {{name}} for their first name, and {{rsvp_link}} for their personal RSVP link, anywhere in the message."></textarea>`;
+  const send = el('button','btn btn-primary','Send message');
+  send.style.marginTop='12px';
+  send.addEventListener('click',async()=>{
+    const sub = $('#cm-subject').value.trim();
+    const body = $('#cm-body').value.trim();
+    if(!sub) return toast('Give the message a subject');
+    if(!body) return toast('Write a message first');
+    const aud = $('#cm-aud').value;
+    const pool = aud==='All guests' ? state.guests : state.guests.filter(g=>g.rsvp===(aud==='Attending'?'Attending':'Pending'));
+    send.disabled = true; send.textContent = 'Sending\u2026';
+    try{
+      const res = await fetch('/.netlify/functions/send-email', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          guests: pool.map(g=>({name:g.name, email:g.email, rsvp_link: rsvpLinkFor(g.id)})),
+          subject: sub, message: body,
+          eventName: heroNamesPlain()
+        })
+      });
+      const data = await res.json();
+      if(data.error==='not_configured'){
+        toast(data.message);
+      } else if(data.error){
+        toast('Couldn\u2019t send: '+(data.message||'something went wrong'));
+      } else if(data.sent===0 && data.failed && data.failed.length){
+        toast('Resend rejected the send: '+data.failed[0]);
+      } else {
+        state.comms.unshift({id:state.nextCommId++, subject:sub, audience:aud,
+          sent:new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'}), open:'\u2014'});
+        toast('Sent to '+data.sent+' guests'+(data.missingEmail?' ('+data.missingEmail+' missing email)':'')+(data.failed&&data.failed.length?' \u2014 '+data.failed.length+' batch(es) failed':''));
+      }
+    }catch(err){
+      toast('Couldn\u2019t reach the email service \u2014 this only works once deployed to Netlify with a Resend key configured');
+    }
+    send.disabled = false; send.textContent = 'Send message';
+    render();
+  });
+  cb.appendChild(send); compose.appendChild(cb); v.appendChild(compose);
+
+  const hist = el('div','panel mt',`<div class="panel-head"><span class="panel-title">Sent</span></div>`);
+  const hb = el('div','panel-body');
+  if(!state.comms.length) hb.appendChild(el('div','empty','Nothing sent yet. Your first message is above.'));
+  state.comms.forEach(c=>{
+    hb.appendChild(el('div','row',`
+      <div style="flex:1"><div style="font-weight:500">${esc(c.subject)}</div>
+        <div class="small muted">${esc(c.audience)} \u00b7 sent ${c.sent}</div></div>`));
+  });
+  hist.appendChild(hb); v.appendChild(hist);
+}
+/* ================= CHECK-IN ================= */
+function rCheckin(v){
+  const attending = state.guests.filter(g=>g.rsvp==='Attending');
+  const heads = attending.reduce((s,g)=>s+g.party,0);
+  const inHeads = attending.filter(g=>state.checkins[g.id]).reduce((s,g)=>s+g.party,0);
+
+  const top = el('div','panel',`<div class="panel-body" style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap">
+    <span class="serif" style="font-size:38px;font-weight:500;color:var(--teal)">${inHeads}</span>
+    <span class="small muted">of ${heads} guests arrived</span>
+    <div class="bar" style="flex:1;min-width:160px"><i style="width:${heads?Math.round(inHeads/heads*100):0}%;background:var(--teal)"></i></div></div>`);
+  v.appendChild(top);
+
+  v.appendChild(el('p','small muted mt','Tap a party as they arrive. Built for a tablet at the door — big targets, no fuss.'));
+  const grid = el('div','grid g2 mt');
+  if(!attending.length) grid.appendChild(el('div','empty','No attending guests yet — confirm RSVPs first.'));
+  attending.forEach(g=>{
+    const isIn = !!state.checkins[g.id];
+    const c = el('div','ck'+(isIn?' in':''),`
+      <div class="avatar" style="${isIn?'background:var(--teal);color:#fff;border-color:var(--teal)':''}">${isIn?'✓':initials(g.name)}</div>
+      <div style="flex:1"><div style="font-weight:500">${esc(g.name)}</div>
+        <div class="small muted">Party of ${g.party} · ${g.meal}</div></div>
+      <span class="tag ${isIn?'tag-teal':'tag-grey'}">${isIn?'Arrived':'Tap to check in'}</span>`);
+    c.addEventListener('click',()=>{ state.checkins[g.id]=!state.checkins[g.id]; render(); });
+    grid.appendChild(c);
+  });
+  v.appendChild(grid);
+}
+
+/* ================= AI CO-PILOT (with actions) ================= */
+function eventBrief(){
+  const s = stats();
+  return `Event: ${state.event.type} for ${heroNamesPlain()}, ${state.event.date.toDateString()}, at ${state.event.venue}, ${state.event.city}. `+
+    `${daysToGo()} days to go. Guests: ${s.invited} parties invited, ${s.attending} attending (${s.heads} heads), ${s.pending} pending, ${s.declined} declined. `+
+    `Budget: total £${state.budget.total}, committed £${s.committed}, paid £${s.paid}, still owing £${s.owing}, unallocated £${state.budget.total-s.committed}. `+
+    `Expenses: ${state.budget.expenses.map(e=>e.cat+' £'+e.amt+(e.paid?' (paid)':' (unpaid'+(e.due?', due '+e.due:'')+')')).join('; ')}. `+
+    `Open tasks: ${state.tasks.filter(t=>!t.done).map(t=>t.t+' (due '+t.due+')').join('; ')||'none'}. `+
+    `Vendors booked: ${state.vendors.filter(x=>x.booked).map(x=>x.name+' ('+x.cat+')').join(', ')||'none yet'}. Unbooked categories with options available: ${state.vendors.filter(x=>!x.booked).map(x=>x.cat).join(', ')}. `+
+    `Seating: ${s.seated} of ${s.attending} parties seated. Planning score: ${planningScore()}% complete. `+
+    `Registry: ${state.registry.map(r=>r.type==='fund'?r.name+' £'+r.given+'/£'+r.target:r.name+' £'+r.price+(r.claimedBy?' (claimed)':' (available)')).join('; ')}.`;
+}
+function applyAction(a){
+  try{
+    if(a.type==='add_expense' && a.label && a.amt){
+      state.budget.expenses.push({id:state.budget.nextId++, cat:a.cat||'Other', label:String(a.label), amt:Math.abs(+a.amt)||0, paid:!!a.paid, due:a.due?String(a.due):''});
+      return 'Added expense: '+a.label;
+    }
+    if(a.type==='add_task' && a.t){
+      state.tasks.push({id:state.nextTaskId++, t:String(a.t), due:a.due?String(a.due):'—', done:false});
+      return 'Added task: '+a.t;
+    }
+    if(a.type==='add_guest' && a.name){
+      state.guests.push({id:state.nextGuestId++, name:String(a.name), party:Math.max(1,+a.party||1), side:'Both', meal:MEALS.includes(a.meal)?a.meal:'Standard', phone:a.phone?String(a.phone):'', email:a.email?String(a.email):'', rsvp:'Pending'});
+      return 'Added guest: '+a.name;
+    }
+    if(a.type==='add_schedule' && a.time && a.item){
+      state.schedule.push({time:String(a.time), item:String(a.item)});
+      state.schedule.sort((x,y)=>x.time.localeCompare(y.time));
+      return 'Added to the day: '+a.time+' '+a.item;
+    }
+  }catch(err){}
+  return null;
+}
+function rCopilot(v){
+  const p = el('div','panel');
+  p.innerHTML = `<div class="panel-head"><span class="panel-title">Ask anything — or ask it to do things</span>
+    <span class="right"><span class="tag tag-accent">Sees &amp; updates your live data</span></span></div>`;
+  const chat = el('div','chat');
+  const log = el('div','chat-log');
+  if(!state.copilot.length)
+    log.appendChild(el('div','msg ai','Hello! I can see your full event and act on it. Try “add a £480 cake deposit due 1 Aug”, “add a task to chase the celebrant”, or “are we on track with budget?”'));
+  state.copilot.forEach(m=>log.appendChild(el('div','msg '+(m.role==='user'?'me':'ai'), esc(m.content))));
+  chat.appendChild(log);
+  const bar = el('div','chat-in');
+  const inp = el('input'); inp.placeholder='Ask your co-pilot…';
+  const send = el('button','btn btn-primary','Send');
+  async function ask(){
+    const q = inp.value.trim(); if(!q) return;
+    inp.value='';
+    state.copilot.push({role:'user',content:q});
+    log.appendChild(el('div','msg me',esc(q)));
+    const thinking = el('div','msg ai','Thinking…'); log.appendChild(thinking);
+    log.scrollTop = log.scrollHeight;
+    try{
+      const res = await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,
+          system:'You are the AI co-pilot inside ZAAIN247, a UK wedding & events planning platform. Be warm, concise and practical; British English and £. Ground every answer in the live event data. '+
+          'Respond ONLY with raw JSON, no markdown fences, in this shape: {"reply":"your message to the user","actions":[]}. '+
+          'When the user asks you to add something, include actions. Allowed actions: '+
+          '{"type":"add_expense","cat":"Venue|Catering|Photography|Flowers|Attire|Music|Styling|Cake|Other","label":string,"amt":number,"due":string?,"paid":boolean?} · '+
+          '{"type":"add_task","t":string,"due":string?} · {"type":"add_guest","name":string,"party":number?,"meal":string?,"phone":string?} · '+
+          '{"type":"add_schedule","time":"HH:MM","item":string}. Only include actions the user clearly asked for. '+
+          'Live event data: '+eventBrief(),
+          messages: state.copilot.map(m=>({role:m.role,content:m.content}))})
+      });
+      const data = await res.json();
+      const raw = (data.content||[]).map(i=>i.type==='text'?i.text:'').filter(Boolean).join('\n');
+      let reply = raw, done = [];
+      try{
+        const parsed = JSON.parse(raw.replace(/```json|```/g,'').trim());
+        reply = parsed.reply || raw;
+        (parsed.actions||[]).forEach(a=>{ const r=applyAction(a); if(r) done.push(r); });
+      }catch(e){}
+      if(done.length){ reply += '\n\n✓ '+done.join('\n✓ '); toast(done.length+' change'+(done.length>1?'s':'')+' applied'); }
+      if(!reply) reply = 'Sorry — I could not produce a reply just now.';
+      state.copilot.push({role:'assistant',content:reply});
+      thinking.textContent = reply;
+    }catch(err){
+      const s2 = stats();
+      const fallback = 'I could not reach the AI service from here. Quick read from your live data instead:\n\n'+
+        '• '+money(state.budget.total - s2.committed)+' of your budget is unallocated, with '+money(s2.owing)+' still to pay.\n'+
+        '• '+s2.pending+' parties still to reply — a reminder usually clears most.\n'+
+        '• Next task due: '+((state.tasks.find(t=>!t.done)||{t:'nothing — all done!'}).t);
+      state.copilot.push({role:'assistant',content:fallback});
+      thinking.textContent = fallback;
+    }
+    log.scrollTop = log.scrollHeight;
+  }
+  send.addEventListener('click',ask);
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter') ask(); });
+  bar.appendChild(inp); bar.appendChild(send);
+  chat.appendChild(bar); p.appendChild(chat); v.appendChild(p);
+  inp.focus();
+}
+
+/* ================= REGISTRY ================= */
+function giftTotal(){
+  return state.registry.reduce((a,x)=>a+(x.type==='fund'?x.given:(x.claimedBy?x.price:0)),0);
+}
+function rRegistry(v){
+  const funds = state.registry.filter(r=>r.type==='fund');
+  const gifts = state.registry.filter(r=>r.type==='gift');
+
+  const top = el('div','panel',`<div class="panel-body" style="display:flex;gap:34px;flex-wrap:wrap;align-items:baseline">
+    <div><span class="serif" style="font-size:36px;font-weight:500;color:var(--teal)">${money(giftTotal())}</span><div class="small muted">gifted so far</div></div>
+    <div><span class="serif" style="font-size:24px;font-weight:600">${gifts.filter(g=>g.claimedBy).length} / ${gifts.length}</span><div class="small muted">gifts claimed</div></div>
+    <div><span class="serif" style="font-size:24px;font-weight:600">£0</span><div class="small muted">fees on cash funds — guests\u2019 gifts arrive whole</div></div></div>`);
+  v.appendChild(top);
+
+  const fp = el('div','panel mt',`<div class="panel-head"><span class="panel-title">Cash funds</span>
+    <span class="right"><span class="tag tag-gold">Zero-fee</span></span></div>`);
+  const fb = el('div','panel-body');
+  funds.forEach(f=>{
+    const pct = f.target?Math.min(100,Math.round(f.given/f.target*100)):0;
+    const r = el('div','row',`
+      <div style="flex:1"><div style="font-weight:500">${esc(f.name)}</div>
+        <div class="bar" style="margin-top:7px;max-width:340px"><i style="width:${pct}%;background:var(--teal)"></i></div>
+        <div class="small muted" style="margin-top:4px">${money(f.given)} of ${money(f.target)} · ${pct}%</div></div>`);
+    const give = el('button','btn btn-ghost btn-sm','Record £50 gift');
+    give.addEventListener('click',()=>{ f.given+=50; toast('£50 recorded to '+f.name); render(); });
+    const del = el('button','btn btn-ghost btn-sm','Remove');
+    del.addEventListener('click',()=>{ state.registry=state.registry.filter(x=>x.id!==f.id); render(); });
+    r.appendChild(give); r.appendChild(del); fb.appendChild(r);
+  });
+  const ff = el('div','row');
+  ff.innerHTML = `<input id="rf-name" placeholder="New fund, e.g. Honeymoon" style="flex:1"><input id="rf-target" type="number" placeholder="Target £" style="width:110px">`;
+  const fadd = el('button','btn btn-ghost btn-sm','Add fund');
+  fadd.addEventListener('click',()=>{
+    const n=$('#rf-name').value.trim(), t=+$('#rf-target').value;
+    if(!n||!t) return toast('Give the fund a name and target');
+    state.registry.push({id:state.nextRegId++, type:'fund', name:n, target:t, given:0}); render();
+  });
+  ff.appendChild(fadd); fb.appendChild(ff);
+  fp.appendChild(fb); v.appendChild(fp);
+
+  const gp = el('div','panel mt',`<div class="panel-head"><span class="panel-title">Gifts</span></div>`);
+  const gb = el('div','panel-body');
+  gifts.forEach(g=>{
+    const r = el('div','row',`
+      <span style="flex:1;font-weight:500">${esc(g.name)}</span>
+      <span class="serif" style="font-size:16px;font-weight:600">${money(g.price)}</span>
+      <span class="tag ${g.claimedBy?'tag-teal':'tag-grey'}">${g.claimedBy?'Claimed · '+esc(g.claimedBy):'Available'}</span>`);
+    const del = el('button','btn btn-ghost btn-sm','Remove');
+    del.addEventListener('click',()=>{ state.registry=state.registry.filter(x=>x.id!==g.id); render(); });
+    r.appendChild(del); gb.appendChild(r);
+  });
+  const gf = el('div','row');
+  gf.innerHTML = `<input id="rg-name" placeholder="New gift" style="flex:1"><input id="rg-price" type="number" placeholder="£" style="width:90px">`;
+  const gadd = el('button','btn btn-ghost btn-sm','Add gift');
+  gadd.addEventListener('click',()=>{
+    const n=$('#rg-name').value.trim(), p=+$('#rg-price').value;
+    if(!n||!p) return toast('Give the gift a name and price');
+    state.registry.push({id:state.nextRegId++, type:'gift', name:n, price:p, claimedBy:''}); render();
+  });
+  gf.appendChild(gadd); gb.appendChild(gf);
+  gp.appendChild(gb); v.appendChild(gp);
+
+  v.appendChild(el('div','panel mt',`<div class="panel-body small muted">
+    Guests claim gifts and give to funds from your <b>website</b> — everything they do lands back here instantly.</div>`));
+}
+
+/* ================= WEDDING WEBSITE ================= */
+function rWebsite(v){
+  const w = state.website;
+  const layout = el('div','grid'); layout.style.gridTemplateColumns='340px 1fr';
+  if(window.innerWidth<960) layout.style.gridTemplateColumns='1fr';
+
+  /* controls */
+  const ctl = el('div');
+  const secs = el('div','panel',`<div class="panel-head"><span class="panel-title">Sections</span></div>`);
+  const sb = el('div','panel-body');
+  [['story','Our story'],['schedule','The day'],['travel','Travel & stay'],['registry','Registry'],['rsvp','RSVP']].forEach(([k,label])=>{
+    const r = el('div','row',`<span style="flex:1">${label}</span>`);
+    const t = el('button','tag '+(w.sections[k]?'tag-teal':'tag-grey'), w.sections[k]?'Shown':'Hidden');
+    t.addEventListener('click',()=>{ w.sections[k]=!w.sections[k]; render(); });
+    r.appendChild(t); sb.appendChild(r);
+  });
+  secs.appendChild(sb); ctl.appendChild(secs);
+
+  const txt = el('div','panel mt',`<div class="panel-head"><span class="panel-title">Your words</span></div>`);
+  const tb = el('div','panel-body');
+  tb.innerHTML = `
+    <label class="small muted">Our story<br><textarea id="ws-story" rows="5" style="width:100%;margin-top:5px">${esc(w.story)}</textarea></label>
+    <label class="small muted" style="display:block;margin-top:12px">Travel &amp; stay<br><textarea id="ws-travel" rows="5" style="width:100%;margin-top:5px">${esc(w.travel)}</textarea></label>`;
+  const sv = el('button','btn btn-primary btn-sm','Save & refresh preview');
+  sv.style.marginTop='12px';
+  sv.addEventListener('click',()=>{ w.story=$('#ws-story').value; w.travel=$('#ws-travel').value; toast('Website updated'); render(); });
+  tb.appendChild(sv); txt.appendChild(tb); ctl.appendChild(txt);
+  ctl.appendChild(el('div','panel mt',`<div class="panel-body small muted">In the live product this publishes to <b>zaain247.com/amira-and-yusuf</b> with a password option. Everything below is what your guests see — and every RSVP, claim and gift writes straight back into your planning screens.</div>`));
+  layout.appendChild(ctl);
+
+  /* live guest preview */
+  const e = state.event;
+  const site = el('div','panel');
+  site.style.cssText='border-width:1px;overflow:hidden';
+  const pv = el('div');
+  pv.style.cssText='background:#FFFDF8;max-height:720px;overflow-y:auto';
+  let html = `
+    <div style="text-align:center;padding:52px 26px 40px;background:linear-gradient(175deg,#FBF8F1,#F1EAF4)">
+      <div class="eyebrow">${esc(vocab().websiteHero)}</div>
+      <div class="serif" style="font-style:italic;font-size:40px;font-weight:500;margin:12px 0 6px">${heroNames()}</div>
+      <div class="small muted">${fmtDate(e.date)} · ${esc(e.venue)}</div>
+      <div class="serif" style="font-size:22px;margin-top:18px">${daysToGo()} <span style="font-size:13px;font-family:var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--gold)">days to go</span></div>
+    </div>`;
+  if(w.sections.story) html += `
+    <div style="padding:34px 30px;border-top:1px solid var(--line)">
+      <div class="eyebrow" style="text-align:center">Our story</div>
+      <p class="serif" style="font-size:17px;line-height:1.7;max-width:480px;margin:14px auto 0;text-align:center">${esc(w.story)}</p></div>`;
+  if(w.sections.schedule) html += `
+    <div style="padding:34px 30px;border-top:1px solid var(--line)">
+      <div class="eyebrow" style="text-align:center;margin-bottom:14px">The day</div>
+      ${state.schedule.filter(x=>x.time>='13:00').map(x=>`<div class="row" style="max-width:420px;margin:0 auto">
+        <span class="serif" style="font-size:16px;font-weight:600;width:56px;color:var(--gold)">${x.time}</span><span style="flex:1">${esc(x.item)}</span></div>`).join('')}</div>`;
+  if(w.sections.travel) html += `
+    <div style="padding:34px 30px;border-top:1px solid var(--line)">
+      <div class="eyebrow" style="text-align:center">Travel &amp; stay</div>
+      <p class="small" style="line-height:1.7;max-width:480px;margin:14px auto 0;text-align:center;color:var(--muted)">${esc(w.travel)}</p></div>`;
+  pv.innerHTML = html;
+
+  if(w.sections.registry){
+    const reg = el('div'); reg.style.cssText='padding:34px 30px;border-top:1px solid var(--line)';
+    reg.appendChild(el('div','eyebrow','Registry')).style.textAlign='center';
+    reg.appendChild(el('p','small muted',vocab().registryIntro)).style.cssText='text-align:center;margin:10px 0 16px';
+    state.registry.forEach(item=>{
+      const r = el('div','row'); r.style.cssText='max-width:460px;margin:0 auto';
+      if(item.type==='fund'){
+        const pct = item.target?Math.min(100,Math.round(item.given/item.target*100)):0;
+        r.innerHTML = `<div style="flex:1"><div style="font-weight:500">${esc(item.name)}</div>
+          <div class="bar" style="margin-top:6px"><i style="width:${pct}%;background:var(--teal)"></i></div></div>`;
+        const b = el('button','btn btn-primary btn-sm','Give £50');
+        b.addEventListener('click',()=>{ item.given+=50; toast('Thank you! £50 given to '+item.name); render(); });
+        r.appendChild(b);
+      } else {
+        r.innerHTML = `<span style="flex:1;font-weight:500">${esc(item.name)}</span>
+          <span class="small muted">${money(item.price)}</span>`;
+        if(item.claimedBy) r.appendChild(el('span','tag tag-teal','Claimed'));
+        else {
+          const b = el('button','btn btn-ghost btn-sm','Claim');
+          b.addEventListener('click',()=>{ item.claimedBy='A guest'; toast(item.name+' claimed'); render(); });
+          r.appendChild(b);
+        }
+      }
+      reg.appendChild(r);
+    });
+    pv.appendChild(reg);
+  }
+  if(w.sections.rsvp){
+    const rs = el('div'); rs.style.cssText='padding:34px 30px 44px;border-top:1px solid var(--line);text-align:center';
+    rs.appendChild(el('div','eyebrow','RSVP'));
+    rs.appendChild(el('p','small muted','Find your invitation to reply, choose your meal and request a song.')).style.margin='10px 0 14px';
+    const sel = el('select'); sel.style.minWidth='220px';
+    sel.innerHTML = '<option value="">Find your name…</option>'+state.guests.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
+    sel.addEventListener('change',()=>{
+      const g = state.guests.find(x=>x.id===+sel.value);
+      if(g) rsvpPreview(g);
+    });
+    rs.appendChild(sel);
+    pv.appendChild(rs);
+  }
+  pv.appendChild(el('div','small',`<div style="text-align:center;padding:18px;color:var(--faint)">Made with <span class="serif" style="font-style:italic;color:var(--gold)">Zaain247</span></div>`));
+  site.appendChild(pv); layout.appendChild(site);
+  v.appendChild(layout);
+}
+
+/* ================= BACKEND TEST PANEL ================= */
+/* Visit yoursite.netlify.app/#backend-test to check the Phase 1 backend
+   (signup, login, billing-status) is actually working before any real
+   login screens exist. Not linked from anywhere in the normal app. */
+function renderBackendTest(){
+  $('#landing').style.display='none';
+  $('#app').style.display='none';
+  $('#guest-root').style.display='none';
+  const root = $('#test-root');
+  root.style.display='block';
+  const testEmail = 'test'+Date.now()+'@example.com';
+  let lastToken = '';
+
+  root.innerHTML = `
+  <div class="landing" style="min-height:100vh">
+    <nav class="l-nav"><span class="brand-mark">Zaain247</span><span class="small" style="color:#A99FC4;margin-left:14px">Backend test panel</span></nav>
+    <div class="l-section" style="max-width:640px">
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Test account</span></div>
+        <div class="panel-body">
+          <div class="grid g2" style="gap:12px">
+            <label class="small muted">Email<br><input id="bt-email" value="${testEmail}" style="width:100%;margin-top:5px"></label>
+            <label class="small muted">Password<br><input id="bt-password" value="TestPass123!" style="width:100%;margin-top:5px"></label>
+          </div>
+          <p class="small muted" style="margin-top:10px">A fresh random email is filled in above so you can rerun this as many times as you like without hitting "account already exists." Change it any time.</p>
+        </div>
+      </div>
+
+      <div class="panel mt">
+        <div class="panel-head"><span class="panel-title">1. Create account \u2014 tests auth-signup.js + the database</span></div>
+        <div class="panel-body">
+          <button class="btn btn-primary btn-sm" id="bt-signup">Run signup test</button>
+          <div id="bt-signup-result" class="small" style="margin-top:12px;white-space:pre-wrap;font-family:monospace"></div>
+        </div>
+      </div>
+
+      <div class="panel mt">
+        <div class="panel-head"><span class="panel-title">2. Log in \u2014 tests auth-login.js</span></div>
+        <div class="panel-body">
+          <button class="btn btn-primary btn-sm" id="bt-login">Run login test</button>
+          <div id="bt-login-result" class="small" style="margin-top:12px;white-space:pre-wrap;font-family:monospace"></div>
+        </div>
+      </div>
+
+      <div class="panel mt">
+        <div class="panel-head"><span class="panel-title">3. Check billing status \u2014 tests billing-status.js</span></div>
+        <div class="panel-body">
+          <button class="btn btn-primary btn-sm" id="bt-billing">Run billing test</button>
+          <p class="small muted" style="margin-top:8px">Run signup or login first \u2014 this needs a token from one of those.</p>
+          <div id="bt-billing-result" class="small" style="margin-top:12px;white-space:pre-wrap;font-family:monospace"></div>
+        </div>
+      </div>
+
+      <div class="panel mt">
+        <div class="panel-body small muted">
+          Stripe webhook isn\u2019t tested here \u2014 that one only gets called by Stripe itself, once there\u2019s a real payment link and a real subscription to trigger it. Everything above should work without touching Stripe at all.
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  function show(elId, label, ok, data){
+    const el = root.querySelector(elId);
+    el.style.color = ok ? 'var(--teal)' : 'var(--red)';
+    el.textContent = (ok ? '\u2713 ' : '\u2717 ') + label + '\n\n' + JSON.stringify(data, null, 2);
+  }
+
+  root.querySelector('#bt-signup').addEventListener('click', async ()=>{
+    const email = root.querySelector('#bt-email').value.trim();
+    const password = root.querySelector('#bt-password').value;
+    root.querySelector('#bt-signup-result').textContent = 'Running\u2026';
+    try{
+      const res = await fetch('/.netlify/functions/auth-signup', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({email, password})
+      });
+      const data = await res.json();
+      if(data.token){ lastToken = data.token; show('#bt-signup-result', 'Account created \u2014 got a real token back', true, data); }
+      else show('#bt-signup-result', 'Signup responded but did not succeed: '+(data.message||data.error), false, data);
+    }catch(err){
+      show('#bt-signup-result', 'Could not reach the function at all \u2014 likely means the deploy failed or the function did not bundle', false, {error:String(err)});
+    }
+  });
+
+  root.querySelector('#bt-login').addEventListener('click', async ()=>{
+    const email = root.querySelector('#bt-email').value.trim();
+    const password = root.querySelector('#bt-password').value;
+    root.querySelector('#bt-login-result').textContent = 'Running\u2026';
+    try{
+      const res = await fetch('/.netlify/functions/auth-login', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({email, password})
+      });
+      const data = await res.json();
+      if(data.token){ lastToken = data.token; show('#bt-login-result', 'Logged in \u2014 got a real token back', true, data); }
+      else show('#bt-login-result', 'Login responded but did not succeed: '+(data.message||data.error), false, data);
+    }catch(err){
+      show('#bt-login-result', 'Could not reach the function at all', false, {error:String(err)});
+    }
+  });
+
+  root.querySelector('#bt-billing').addEventListener('click', async ()=>{
+    root.querySelector('#bt-billing-result').textContent = 'Running\u2026';
+    if(!lastToken){ show('#bt-billing-result', 'No token yet \u2014 run signup or login first', false, {}); return; }
+    try{
+      const res = await fetch('/.netlify/functions/billing-status', {
+        headers:{'Authorization':'Bearer '+lastToken}
+      });
+      const data = await res.json();
+      if(data.status){ show('#bt-billing-result', 'Billing status read correctly from the database', true, data); }
+      else show('#bt-billing-result', 'Billing check responded but did not succeed: '+(data.message||data.error), false, data);
+    }catch(err){
+      show('#bt-billing-result', 'Could not reach the function at all', false, {error:String(err)});
+    }
+  });
+}
+
+/* ================= INIT ================= */
+try{ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); } }catch(err){}
+if(location.hash.startsWith('#backend-test')){
+  renderBackendTest();
+} else {
+const _guestId = guestParamFromURL();
+if(_guestId && demoCodeFromURL()){
+  $('#landing').style.display='none';
+  $('#app').style.display='none';
+  $('#guest-root').style.display='block';
+  $('#guest-root').innerHTML = `
+    <div class="landing" style="min-height:100vh">
+      <nav class="l-nav"><span class="brand-mark">Zaain247</span></nav>
+      <header class="l-hero" style="padding-bottom:56px">
+        <div class="eyebrow">One moment</div>
+        <h1 class="l-h1" style="font-size:28px">Finding your invitation\u2026</h1>
+      </header>
+    </div>`;
+  loadDemo(demoCode).then(()=>{ renderGuestPage(_guestId); });
+} else if(demoCodeFromURL()){
+  enterApp('dash');
+} else {
+  render();
+}
+}
+</script>
+</body>
+</html>

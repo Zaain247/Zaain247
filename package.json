@@ -1,0 +1,9 @@
+{
+  "name": "zaain247",
+  "private": true,
+  "description": "ZAAIN247 serverless functions — declaring dependencies here lets Netlify install them properly before bundling, rather than relying on automatic detection alone.",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0",
+    "@neondatabase/serverless": "^0.10.4"
+  }
+}
