@@ -271,6 +271,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)}
       <button class="ni" data-s="guests">Guests <span class="dot" id="nd-guests"></span></button>
       <button class="ni" data-s="seating">Seating plan</button>
       <button class="ni" data-s="timeline">Timeline &amp; tasks</button>
+      <button class="ni" data-s="notes">Notes</button>
       <button class="ni" data-s="budget">Budget</button>
       <div class="nav-label">Connect</div>
       <button class="ni" data-s="vendors">Vendors</button>
@@ -352,6 +353,8 @@ const state = {
     {id:5, t:'Final dress fitting',                  due:'30 Aug', done:false}
   ],
   nextTaskId: 6,
+  notes: [],
+  nextNoteId: 1,
   schedule: [
     {time:'12:00', item:'Vendor access & setup begins'},
     {time:'13:30', item:'Guests arrive · welcome drinks on the lawn'},
@@ -544,7 +547,7 @@ function queueSave(){ clearTimeout(saveTimer); saveTimer=setTimeout(()=>{ saveDe
    reached (offline, or the shared-storage function isn't deployed yet). */
 async function loadDemo(code){
   try{
-    const res = await fetch('/.netlify/functions/demo-store?code='+encodeURIComponent(code));
+    const res = await fetch('/.netlify/functions/demo-store?code='+encodeURIComponent(code)+'&_t='+Date.now(), {cache:'no-store'});
     const data = await res.json();
     if(data.found && data.data){ applyLoadedState(data.data); serverOK = true; return true; }
     serverOK = !data.error;
@@ -590,7 +593,8 @@ document.addEventListener('DOMContentLoaded',()=>{
 const BILLING = {
   trialDays: 7,
   price: '£29.99',
-  stripeLink: ''   // e.g. 'https://buy.stripe.com/xxxxxxxx' — leave blank while testing
+  stripeLink: '',   // e.g. 'https://buy.stripe.com/xxxxxxxx' — leave blank while testing
+  enforceTrial: false  // set back to true when you're ready to actually charge real customers
 };
 function trialState(){
   try{
@@ -616,7 +620,8 @@ function billingStatus(){
   let t = trialState();
   if(!t) t = startTrial();
   const daysLeft = trialDaysLeft(t);
-  return { subscribed: !!t.subscribed, daysLeft, expired: !t.subscribed && daysLeft<=0 };
+  const expired = BILLING.enforceTrial && !t.subscribed && daysLeft<=0;
+  return { subscribed: !!t.subscribed, daysLeft, expired };
 }
 function renderPaywall(){
   const root = $('#paywall-root');
@@ -663,7 +668,9 @@ function markTrialResetUsed(){
 function updateTrialBadge(){
   const b = $('#tb-trial'); if(!b) return;
   const s = billingStatus();
-  b.textContent = s.subscribed ? 'Subscribed ✓' : s.daysLeft+' day'+(s.daysLeft===1?'':'s')+' left in free trial';
+  b.textContent = s.subscribed ? 'Subscribed ✓'
+    : !BILLING.enforceTrial ? 'Free access \u2014 billing paused'
+    : s.daysLeft+' day'+(s.daysLeft===1?'':'s')+' left in free trial';
 }
 
 const SCREENS = {
@@ -671,7 +678,7 @@ const SCREENS = {
   timeline:{title:'Timeline & tasks'}, budget:{title:'Budget'}, vendors:{title:'Vendors'},
   invites:{title:'Invitations'}, website:{title:'Website'}, registry:{title:'Registry'},
   comms:{title:'Communications'}, checkin:{title:'Live check-in'},
-  copilot:{title:'AI co-pilot'}, settings:{title:'Event details'}
+  copilot:{title:'AI co-pilot'}, settings:{title:'Event details'}, notes:{title:'Notes'}
 };
 let current = 'dash';
 let appEntered = false;
@@ -729,13 +736,14 @@ function render(){
     comms:   state.comms.length+' sent',
     checkin: s.checkedIn+' parties arrived',
     copilot: 'Sees your live data · can act on it',
-    settings:'Everything updates instantly'
+    settings:'Everything updates instantly',
+    notes: (state.notes.length ? state.notes.filter(n=>n.done).length+' of '+state.notes.length+' done' : 'A place for anything else')
   };
   $('#tb-status').textContent = status[current] || '';
   const v = $('#view'); v.innerHTML='';
   ({dash:rDash,guests:rGuests,seating:rSeating,timeline:rTimeline,budget:rBudget,vendors:rVendors,
     invites:rInvites,website:rWebsite,registry:rRegistry,comms:rComms,checkin:rCheckin,
-    copilot:rCopilot,settings:rSettings}[current])(v);
+    copilot:rCopilot,settings:rSettings,notes:rNotes}[current])(v);
   updateDemoBadge();
   if(appEntered){
     updateTrialBadge();
@@ -832,7 +840,7 @@ function rSettings(v){
 
   const bs = billingStatus();
   const bp = el('div','panel mt',`<div class="panel-head"><span class="panel-title">Billing</span>
-    <span class="right"><span class="tag ${bs.subscribed?'tag-teal':'tag-gold'}">${bs.subscribed?'Subscribed':bs.daysLeft+' day'+(bs.daysLeft===1?'':'s')+' left in trial'}</span></span></div>`);
+    <span class="right"><span class="tag ${bs.subscribed?'tag-teal':!BILLING.enforceTrial?'tag-grey':'tag-gold'}">${bs.subscribed?'Subscribed':!BILLING.enforceTrial?'Billing paused':bs.daysLeft+' day'+(bs.daysLeft===1?'':'s')+' left in trial'}</span></span></div>`);
   const bb = el('div','panel-body');
   bb.innerHTML = `<p class="small muted">One week free, then ${BILLING.price} a month. Cancel any time — nothing is charged automatically without going through checkout.</p>`;
   if(!bs.subscribed){
@@ -1132,6 +1140,19 @@ function rsvpPreview(g){
 }
 function rGuests(v){
   const s = stats();
+  const headerRow = el('div'); headerRow.style.cssText='display:flex;align-items:center;margin-bottom:14px';
+  headerRow.appendChild(el('span','small muted','Guests reply from their own phones \u2014 refresh to see new answers.'));
+  const refreshBtn = el('button','btn btn-ghost btn-sm','\u21bb Refresh');
+  refreshBtn.style.marginLeft='auto';
+  refreshBtn.addEventListener('click',async()=>{
+    refreshBtn.disabled=true; refreshBtn.textContent='Refreshing\u2026';
+    await loadDemo(demoCode);
+    toast('Guest list refreshed');
+    render();
+  });
+  headerRow.appendChild(refreshBtn);
+  v.appendChild(headerRow);
+
   const grid = el('div','grid g4');
   [[s.invited,'Parties invited'],[s.attending,'Attending'],[s.pending,'Pending'],[s.heads,'Total heads']]
     .forEach(([val,key])=>grid.appendChild(el('div','panel metric',`<div class="v">${val}</div><div class="k">${key}</div>`)));
@@ -1339,6 +1360,44 @@ function rTimeline(v){
 }
 
 /* ================= BUDGET ================= */
+/* ================= NOTES ================= */
+function rNotes(v){
+  v.appendChild(el('p','small muted','A freeform space for anything you need to remember \u2014 separate from the scheduled Timeline & tasks. Add anything, tick it off when it\u2019s done.'));
+
+  const add = el('div','panel mt',`<div class="panel-head"><span class="panel-title">Add a note</span></div>`);
+  const ab = el('div','panel-body');
+  ab.style.cssText='display:flex;gap:10px';
+  ab.innerHTML = `<input id="nt-text" placeholder="e.g. Ask Mum about the guest list for her side" style="flex:1">`;
+  const addBtn = el('button','btn btn-primary','Add');
+  addBtn.addEventListener('click',()=>{
+    const text = $('#nt-text').value.trim();
+    if(!text) return toast('Write something first');
+    state.notes.push({id:state.nextNoteId++, text, done:false});
+    render();
+  });
+  ab.appendChild(addBtn); add.appendChild(ab); v.appendChild(add);
+
+  const doneCount = state.notes.filter(n=>n.done).length;
+  const list = el('div','panel mt',`<div class="panel-head"><span class="panel-title">Your list</span>
+    <span class="right"><span class="tag ${doneCount===state.notes.length && state.notes.length?'tag-teal':'tag-grey'}">${state.notes.length?doneCount+' of '+state.notes.length+' done':'Nothing yet'}</span></span></div>`);
+  const lb = el('div','panel-body');
+  if(!state.notes.length) lb.appendChild(el('div','empty','Add your first note above \u2014 anything from "book the celebrant" to "ask about parking."'));
+  state.notes.forEach(n=>{
+    const r = el('div','row');
+    const cb = el('button','', n.done ? '<span class="tag tag-teal">Done</span>' : '<span class="tag tag-grey">Mark done</span>');
+    cb.addEventListener('click',()=>{ n.done=!n.done; render(); });
+    r.appendChild(cb);
+    const label = el('span','', esc(n.text));
+    label.style.cssText='flex:1;'+(n.done?'text-decoration:line-through;color:var(--faint)':'');
+    r.appendChild(label);
+    const del = el('button','btn btn-ghost btn-sm','Remove');
+    del.addEventListener('click',()=>{ state.notes = state.notes.filter(x=>x.id!==n.id); render(); });
+    r.appendChild(del);
+    lb.appendChild(r);
+  });
+  list.appendChild(lb); v.appendChild(list);
+}
+
 function rBudget(v){
   const s = stats();
   const unalloc = state.budget.total - s.committed;

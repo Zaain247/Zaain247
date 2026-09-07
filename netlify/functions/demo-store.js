@@ -26,9 +26,9 @@ export default async (req) => {
     try {
       const data = await store.get(code);
       if (data === null) {
-        return new Response(JSON.stringify({ found: false }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        return new Response(JSON.stringify({ found: false }), { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
       }
-      return new Response(JSON.stringify({ found: true, data }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify({ found: true, data }), { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     } catch (err) {
       return new Response(JSON.stringify({ error: 'read_failed', message: String(err) }), { status: 200 });
     }
